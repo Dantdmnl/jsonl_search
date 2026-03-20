@@ -27,6 +27,8 @@ import signal
 import time
 import unicodedata
 import multiprocessing as mp
+from multiprocessing.pool import Pool as MPPool
+from typing import Any, Protocol
 from pathlib import Path
 from datetime import datetime
 
@@ -279,9 +281,15 @@ def _find_chunk_boundaries(file_path: Path, n_chunks: int) -> list[tuple[int, in
             start = end
     return bounds
 
-_byte_counter: "mp.Value[int]" = None  # type: ignore
+class _SharedCounter(Protocol):
+    value: int
 
-def _worker_init(counter: "mp.Value[int]") -> None:
+    def get_lock(self) -> Any:
+        ...
+
+_byte_counter: _SharedCounter
+
+def _worker_init(counter: _SharedCounter) -> None:
     global _byte_counter
     _byte_counter = counter
 
@@ -374,9 +382,9 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
     atexit.register(_cleanup)
     _cleanup()
 
-    byte_counter: "mp.Value[int]" = mp.Value("L", 0)
+    byte_counter: _SharedCounter = mp.Value("L", 0)
     worker_args = [(str(data_path), s, e, INDEXED_FIELDS, tmp_dbs[i]) for i, (s, e) in enumerate(chunks)]
-    pool: "mp.Pool | None" = None
+    pool: MPPool | None = None
     total_records = total_errors = 0
 
     try:
