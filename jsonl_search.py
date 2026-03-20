@@ -27,8 +27,6 @@ import signal
 import time
 import unicodedata
 import multiprocessing as mp
-from multiprocessing.pool import Pool as MPPool
-from typing import Any, Protocol
 from pathlib import Path
 from datetime import datetime
 
@@ -281,17 +279,13 @@ def _find_chunk_boundaries(file_path: Path, n_chunks: int) -> list[tuple[int, in
             start = end
     return bounds
 
-class _SharedCounter(Protocol):
-    value: int
+# Progress queue: workers push byte increments, main process drains.
+# mp.Queue works correctly under both fork and spawn (Windows).
+_progress_queue: mp.Queue = None  # type: ignore
 
-    def get_lock(self) -> Any:
-        ...
-
-_byte_counter: _SharedCounter
-
-def _worker_init(counter: _SharedCounter) -> None:
-    global _byte_counter
-    _byte_counter = counter
+def _worker_init(q: mp.Queue) -> None:
+    global _progress_queue
+    _progress_queue = q
 
 def _worker(args: tuple) -> tuple[str, int, int]:
     file_path, start, end, indexed_fields, temp_db = args
@@ -339,12 +333,10 @@ def _worker(args: tuple) -> tuple[str, int, int]:
             total += 1
             if total % BATCH_SIZE == 0:
                 flush()
-                with _byte_counter.get_lock():
-                    _byte_counter.value += local_bytes
+                _progress_queue.put(local_bytes)
                 local_bytes = 0
     flush()
-    with _byte_counter.get_lock():
-        _byte_counter.value += local_bytes
+    _progress_queue.put(local_bytes)
     con.close()
     return temp_db, total, errors
 
@@ -382,22 +374,48 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
     atexit.register(_cleanup)
     _cleanup()
 
-    byte_counter: _SharedCounter = mp.Value("L", 0)
+    progress_queue: mp.Queue = mp.Queue()
     worker_args = [(str(data_path), s, e, INDEXED_FIELDS, tmp_dbs[i]) for i, (s, e) in enumerate(chunks)]
-    pool: MPPool | None = None
+    pool: "mp.Pool | None" = None
     total_records = total_errors = 0
 
     try:
-        pool   = mp.Pool(processes=n_workers, initializer=_worker_init, initargs=(byte_counter,))
+        pool   = mp.Pool(processes=n_workers, initializer=_worker_init, initargs=(progress_queue,))
         result = pool.map_async(_worker, worker_args)
         pool.close()
+
         with Progress(SpinnerColumn(), TextColumn("[bold cyan]{task.description}"),
                       BarColumn(), TaskProgressColumn(), TimeRemainingColumn(), console=console) as prog:
-            task = prog.add_task(f"Parsing ({n_workers} cores) …", total=file_size)
+            task      = prog.add_task(f"Parsing ({n_workers} cores) …", total=file_size)
+            completed = 0
+            last_progress = time.monotonic()
             while not result.ready():
-                prog.update(task, completed=byte_counter.value)
+                # Drain all pending byte counts from the queue
+                got_data = False
+                while True:
+                    try:
+                        completed += progress_queue.get_nowait()
+                        got_data = True
+                    except Exception:
+                        break
+                if got_data:
+                    last_progress = time.monotonic()
+                prog.update(task, completed=min(completed, file_size))
+                # Detect stalled workers and surface the error
+                if time.monotonic() - last_progress > 60:
+                    raise RuntimeError(
+                        "No progress for 60s. Worker may have crashed. "
+                        "Try fewer --workers or check available disk space."
+                    )
                 time.sleep(0.15)
+            # Drain any remaining messages after result.ready()
+            while True:
+                try:
+                    completed += progress_queue.get_nowait()
+                except Exception:
+                    break
             prog.update(task, completed=file_size)
+
         pool.join()
         for _, n_lines, n_errors in result.get():
             total_records += n_lines; total_errors += n_errors
@@ -1036,8 +1054,11 @@ def main() -> None:
     )
     p.add_argument("data",     help="Path to the JSONL data file")
     p.add_argument("--index",  help="Path to index DB (default: <data>.idx)")
-    p.add_argument("--workers", type=int, default=mp.cpu_count(), metavar="N",
-                   help=f"Worker processes for indexing (default: {mp.cpu_count()})")
+    # On Windows (spawn), each worker starts a fresh interpreter.
+    # Using half the CPU count avoids spawn overhead and I/O contention.
+    default_workers = max(1, mp.cpu_count() // 2) if sys.platform == "win32" else mp.cpu_count()
+    p.add_argument("--workers", type=int, default=default_workers, metavar="N",
+                   help=f"Worker processes for indexing (default: {default_workers})")
     p.add_argument("--version", action="version", version=f"jsonl_search {__version__}")
     p.add_argument("--verbose", action="store_true", help="Enable debug logging")
     args = p.parse_args()

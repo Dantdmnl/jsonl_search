@@ -1,91 +1,97 @@
-# run.ps1 — Launch jsonl_search in an isolated Python virtual environment.
+# run.ps1 - Launch jsonl_search in an isolated Python virtual environment.
+# Requires: Python 3.10+  |  PowerShell 5.1+
 #
 # Usage:
-#   .\run.ps1                        Auto-detect the first .jsonl / .txt file
-#   .\run.ps1 data.jsonl             Use a specific data file
-#   .\run.ps1 data.jsonl --workers 8 Pass extra flags to jsonl_search
-#   .\run.ps1 -Help                  Show this message
-#
-# Requires: Python 3.10+
-
-[CmdletBinding()]
-param(
-    [Parameter(Position = 0)]
-    [string]$DataFile = "",
-
-    [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]]$PassThrough = @(),
-
-    [switch]$Help
-)
+#   .\run.ps1                      Auto-detect the first .jsonl/.txt file
+#   .\run.ps1 FILE                 Use a specific data file
+#   .\run.ps1 FILE --workers 4     Pass extra flags to jsonl_search
+#   .\run.ps1 --help               Show this message
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$VenvDir   = ".venv"
-$Script    = "jsonl_search.py"
-$MinMajor  = 3
-$MinMinor  = 10
+$VenvDir  = ".venv"
+$Script   = "jsonl_search.py"
+$MinMajor = 3
+$MinMinor = 10
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
-function Write-Info    { param($msg) Write-Host "→ $msg" -ForegroundColor Cyan }
-function Write-Success { param($msg) Write-Host "✓ $msg" -ForegroundColor Green }
-function Write-Warn    { param($msg) Write-Host "⚠ $msg" -ForegroundColor Yellow }
-function Write-Fail    { param($msg) Write-Host "✗ $msg" -ForegroundColor Red; exit 1 }
+# -- Helpers ------------------------------------------------------------------
+function Write-Info  { Write-Host ">> $args" -ForegroundColor Cyan }
+function Write-Ok    { Write-Host "OK $args" -ForegroundColor Green }
+function Write-Warn  { Write-Host "!! $args" -ForegroundColor Yellow }
+function Write-Fail  { Write-Host "ERROR: $args" -ForegroundColor Red; exit 1 }
 
-# ── Help ──────────────────────────────────────────────────────────────────────
-if ($Help) {
-    @"
-Usage:
-  .\run.ps1                     Auto-detect the first .jsonl/.ndjson/.txt here
-  .\run.ps1 <file>              Use a specific data file
-  .\run.ps1 <file> [options]    Pass extra flags to jsonl_search
+# -- Parse arguments ----------------------------------------------------------
+$DataFile    = ""
+$PassThrough = @()
+$ShowHelp    = $false
 
-jsonl_search options:
-  --index <path>    Path to index DB  (default: <file>.idx)
-  --workers <n>     Worker processes for indexing  (default: cpu count)
-  --verbose         Enable debug logging
-  --version         Print version and exit
+foreach ($arg in $args) {
+    if ($arg -eq "-Help" -or $arg -eq "--help" -or $arg -eq "-h") {
+        $ShowHelp = $true
+    } elseif ($DataFile -eq "" -and -not $arg.StartsWith("-")) {
+        $DataFile = $arg
+    } else {
+        $PassThrough += $arg
+    }
+}
 
-Examples:
-  .\run.ps1 records.jsonl
-  .\run.ps1 records.jsonl --workers 4
-  .\run.ps1 records.jsonl --index D:\index\records.idx
-"@
+# -- Help ---------------------------------------------------------------------
+if ($ShowHelp) {
+    Write-Host ""
+    Write-Host "Usage:" -ForegroundColor White
+    Write-Host "  .\run.ps1                    Auto-detect the first .jsonl/.ndjson/.txt"
+    Write-Host "  .\run.ps1 FILE               Use a specific data file"
+    Write-Host "  .\run.ps1 FILE [options]      Pass extra flags to jsonl_search"
+    Write-Host ""
+    Write-Host "Options:" -ForegroundColor White
+    Write-Host "  --index PATH    Path to index DB (default: FILE.idx)"
+    Write-Host "  --workers N     CPU cores for indexing (default: all)"
+    Write-Host "  --verbose       Enable debug logging"
+    Write-Host "  --version       Print version and exit"
+    Write-Host ""
+    Write-Host "Examples:" -ForegroundColor White
+    Write-Host "  .\run.ps1 records.jsonl"
+    Write-Host "  .\run.ps1 records.jsonl --workers 4"
     exit 0
 }
 
-# ── Script directory ──────────────────────────────────────────────────────────
+# -- Script directory ---------------------------------------------------------
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
 
-# ── Locate tool ───────────────────────────────────────────────────────────────
+# -- Locate tool --------------------------------------------------------------
 $ToolPath = Join-Path $ScriptDir $Script
 if (-not (Test-Path $ToolPath)) {
     Write-Fail "$Script not found in $ScriptDir"
 }
 
-# ── Find Python ───────────────────────────────────────────────────────────────
+# -- Find Python --------------------------------------------------------------
 $PythonCmd = $null
 foreach ($candidate in @("python3", "python", "py")) {
     try {
         $ver = & $candidate --version 2>&1
         if ($ver -match "Python (\d+)\.(\d+)") {
-            $maj = [int]$Matches[1]; $min = [int]$Matches[2]
+            $maj = [int]$Matches[1]
+            $min = [int]$Matches[2]
             if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {
-                $PythonCmd = $candidate; break
+                $PythonCmd = $candidate
+                break
             }
         }
     } catch { continue }
 }
 if (-not $PythonCmd) {
-    Write-Fail "Python ${MinMajor}.${MinMinor}+ not found. Install from https://python.org"
+    Write-Fail "Python $MinMajor.$MinMinor+ not found. Install from https://python.org"
 }
 
-# ── Resolve data file ─────────────────────────────────────────────────────────
+# -- Resolve data file --------------------------------------------------------
 if ($DataFile -eq "") {
-    $found = Get-ChildItem $ScriptDir -MaxDepth 0 -File |
-             Where-Object { $_.Extension -in ".jsonl", ".ndjson", ".txt" } |
-             Sort-Object Name | Select-Object -First 1
+    $extensions = @(".jsonl", ".ndjson", ".txt")
+    $found = Get-ChildItem -Path $ScriptDir -File |
+             Where-Object { $extensions -contains $_.Extension } |
+             Sort-Object Name |
+             Select-Object -First 1
     if (-not $found) {
         Write-Fail "No .jsonl or .txt file found in $ScriptDir. Pass the file as first argument."
     }
@@ -95,22 +101,22 @@ if ($DataFile -eq "") {
     if (-not (Test-Path $DataFile)) {
         Write-Fail "Data file not found: $DataFile"
     }
-    $DataFile = Resolve-Path $DataFile
+    $DataFile = (Resolve-Path $DataFile).Path
 }
 
-# ── Virtual environment ───────────────────────────────────────────────────────
+# -- Virtual environment ------------------------------------------------------
 $VenvPath   = Join-Path $ScriptDir $VenvDir
 $VenvPython = Join-Path $VenvPath "Scripts\python.exe"
 $VenvPip    = Join-Path $VenvPath "Scripts\pip.exe"
 $DepsMarker = Join-Path $VenvPath ".deps_ok"
 
 if (-not (Test-Path $VenvPath)) {
-    Write-Info "Creating virtual environment …"
+    Write-Info "Creating virtual environment..."
     & $PythonCmd -m venv $VenvPath
     if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to create virtual environment." }
 }
 
-# ── Dependencies ──────────────────────────────────────────────────────────────
+# -- Dependencies -------------------------------------------------------------
 $needDeps = $true
 if (Test-Path $DepsMarker) {
     try {
@@ -120,14 +126,18 @@ if (Test-Path $DepsMarker) {
 }
 
 if ($needDeps) {
-    Write-Info "Installing dependencies …"
+    Write-Info "Installing dependencies..."
     & $VenvPip install --quiet --upgrade pip
     & $VenvPip install --quiet rich prompt_toolkit
     if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to install dependencies." }
     New-Item -ItemType File -Path $DepsMarker -Force | Out-Null
-    Write-Success "Dependencies ready."
+    Write-Ok "Dependencies ready."
 }
 
-# ── Launch ────────────────────────────────────────────────────────────────────
-& $VenvPython $ToolPath $DataFile @PassThrough
+# -- Launch -------------------------------------------------------------------
+if ($PassThrough.Count -gt 0) {
+    & $VenvPython $ToolPath $DataFile @PassThrough
+} else {
+    & $VenvPython $ToolPath $DataFile
+}
 exit $LASTEXITCODE
