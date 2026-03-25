@@ -14,7 +14,7 @@ Usage:
     python jsonl_search.py data.jsonl --workers 8
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 import sys
 import json
@@ -27,8 +27,10 @@ import signal
 import time
 import unicodedata
 import multiprocessing as mp
+from multiprocessing.pool import Pool as MpPool
 from pathlib import Path
 from datetime import datetime
+from typing import Callable
 
 log = logging.getLogger("jsonl_search")
 
@@ -55,7 +57,7 @@ try:
 except ImportError:
     sys.exit("Missing dependency: pip install prompt_toolkit")
 
-## ── Cross-platform SQLite URI helper ────────────────────────────────────────
+# ── Cross-platform SQLite URI helper ─────────────────────────────────────────
 def _db_uri(p, mode: str = "ro") -> str:
     """
     Build a SQLite URI that works on all platforms.
@@ -66,7 +68,8 @@ def _db_uri(p, mode: str = "ro") -> str:
 
 
 # ─ Tuning constants ──────────────────────────────────────────────────────────
-BATCH_SIZE   = 50_000
+# Windows werkt sneller met grotere batches
+BATCH_SIZE   = 200_000
 RESULTS_PAGE = 10
 
 # ── Field skip patterns ───────────────────────────────────────────────────────
@@ -83,12 +86,20 @@ def _should_skip(field: str) -> bool:
 
 
 # ── Pattern-based value normalizers ──────────────────────────────────────────
-_WHITESPACE_PUNCT = re.compile(r"[\s\-().+/]+")
+_WHITESPACE_PUNCT = re.compile(r"[ \t\-().+/]+")
 
 def _norm_phone(v: str) -> str:
-    """Generic E.164-ish: strip formatting, expand 00 → +."""
-    v = _WHITESPACE_PUNCT.sub("", v).strip()
-    if v.startswith("00"):
+    """Generic E.164-ish: strip formatting, preserve/expand leading + or 00.
+    Handles formats like +31..., (+ 1)..., 00..., and plain local numbers.
+    """
+    v = v.strip()
+    # Detect a + sign in the leading punctuation (e.g. "+31" or "(+1)")
+    leading = re.match(r"^[\s().]*\+", v)
+    had_plus = bool(leading)
+    v = _WHITESPACE_PUNCT.sub("", v)
+    if had_plus:
+        v = "+" + v
+    elif v.startswith("00"):
         v = "+" + v[2:]
     return v
 
@@ -99,7 +110,7 @@ def _norm_text(v: str) -> str:
 def _norm_email(v: str) -> str:
     return v.strip().lower()
 
-_DATE_SEP = re.compile(r"[/\-]")
+_DATE_SEP = re.compile(r"[/-]")
 
 def _norm_date(v: str) -> str:
     """Normalise common date formats to ISO YYYY-MM-DD.
@@ -120,7 +131,7 @@ def _norm_id(v: str) -> str:
     """Strip spaces/dashes and uppercase — for document/ID numbers."""
     return re.sub(r"[\s\-]", "", v).upper()
 
-_NORMALIZER_PATTERNS: list[tuple[str, object]] = [
+_NORMALIZER_PATTERNS: list[tuple[str, Callable[[str], str]]] = [
     ("email",    _norm_email),
     ("phone",    _norm_phone),
     ("mobile",   _norm_phone),
@@ -141,7 +152,7 @@ _NORMALIZER_PATTERNS: list[tuple[str, object]] = [
     ("city",     _norm_text),
 ]
 
-def _pick_normalizer(field: str):
+def _pick_normalizer(field: str) -> Callable[[str], str] | None:
     fl = field.lower()
     for pattern, fn in _NORMALIZER_PATTERNS:
         if pattern in fl:
@@ -213,9 +224,18 @@ def resolve_field(alias: str) -> str | None:
 
 # ── Auto-detect indexable fields ─────────────────────────────────────────────
 def detect_fields(data_path: Path) -> list[str]:
-    """Read first parseable record, return string fields that pass the skip filter."""
+    """
+    Sample up to DETECT_SAMPLE records from the file and return the union of
+    all string-valued fields that pass the skip filter, preserving first-seen
+    order.  Sampling guards against sparse records where the first record may
+    not have all fields.
+    """
+    DETECT_SAMPLE = 50
+    seen_fields: dict[str, None] = {}   # ordered set
+    records_read = 0
+
     with open(data_path, "rb") as fh:
-        for _ in range(200):
+        for _ in range(max(200, DETECT_SAMPLE * 10)):
             raw = fh.readline()
             if not raw:
                 break
@@ -224,13 +244,18 @@ def detect_fields(data_path: Path) -> list[str]:
                 continue
             try:
                 obj = json.loads(line)
-                return [
-                    k for k, v in obj.items()
-                    if isinstance(v, str) and not _should_skip(k)
-                ]
+                if not isinstance(obj, dict):
+                    continue
+                for k, v in obj.items():
+                    if isinstance(v, str) and not _should_skip(k) and k not in seen_fields:
+                        seen_fields[k] = None
+                records_read += 1
+                if records_read >= DETECT_SAMPLE:
+                    break
             except (json.JSONDecodeError, AttributeError):
                 continue
-    return []
+
+    return list(seen_fields.keys())
 
 
 # ── SQLite helpers ────────────────────────────────────────────────────────────
@@ -290,9 +315,13 @@ def _worker_init(q: mp.Queue) -> None:
 def _worker(args: tuple) -> tuple[str, int, int]:
     file_path, start, end, indexed_fields, temp_db = args
     con = sqlite3.connect(temp_db)
+    # Snelle SQLite instellingen voor Windows
     con.execute("PRAGMA journal_mode=OFF")
     con.execute("PRAGMA synchronous=OFF")
-    con.execute("PRAGMA cache_size=-65536")
+    con.execute("PRAGMA locking_mode=EXCLUSIVE")
+    con.execute("PRAGMA page_size=32768")
+    con.execute("PRAGMA mmap_size=0")
+    con.execute("PRAGMA cache_size=-200000")
     cur = con.cursor()
     for field in indexed_fields:
         cur.execute(f"CREATE TABLE IF NOT EXISTS idx_{_table(field)} (value TEXT, offset INTEGER)")
@@ -306,35 +335,82 @@ def _worker(args: tuple) -> tuple[str, int, int]:
             batch[field].clear()
         con.commit()
 
+    # Veilige snelle leesmethode: blokgewijs, lage RAM footprint
+    CHUNK = 32 * 1024 * 1024  # 32MB chunks
     with open(file_path, "rb") as fh:
         fh.seek(start)
-        if start > 0:
-            local_bytes += len(fh.readline())
-        while True:
-            offset = fh.tell()
-            if offset >= end: break
-            raw = fh.readline()
-            if not raw: break
-            local_bytes += len(raw)
-            line = raw.decode("utf-8", errors="replace").strip()
-            if not line: continue
-            try:
-                obj = json.loads(line)
-            except (json.JSONDecodeError, ValueError):
-                errors += 1; continue
-            if not isinstance(obj, dict):
-                errors += 1; continue
-            for field in indexed_fields:
-                val = obj.get(field)
-                if val and isinstance(val, str):
-                    norm = normalize(field, val)
-                    if norm:
-                        batch[field].append((norm, offset))
-            total += 1
-            if total % BATCH_SIZE == 0:
-                flush()
-                _progress_queue.put(local_bytes)
-                local_bytes = 0
+
+        buffer = b""
+        file_cursor = start
+
+        while file_cursor < end:
+            # Lees veilig een stuk file zonder RAM vol te trekken
+            to_read = min(CHUNK, end - file_cursor)
+            chunk = fh.read(to_read)
+            if not chunk:
+                break
+
+            file_cursor += len(chunk)
+            local_bytes += len(chunk)
+            data = buffer + chunk
+
+            # Split op newline
+            lines = data.split(b"\n")
+            buffer = lines.pop()  # laatste incomplete lijn bewaren
+
+            # Absolute offset van de eerste byte in 'data'
+            offset_cursor = file_cursor - len(data)
+            for raw in lines:
+                line_bytes = raw + b"\n"
+                offset = offset_cursor
+                offset_cursor += len(line_bytes)
+
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+
+                try:
+                    obj = json.loads(line)
+                except Exception:
+                    errors += 1
+                    continue
+
+                if not isinstance(obj, dict):
+                    errors += 1
+                    continue
+
+                total += 1
+                for field in indexed_fields:
+                    val = obj.get(field)
+                    if val and isinstance(val, str):
+                        norm = normalize(field, val)
+                        if norm:
+                            batch[field].append((norm, offset))
+                            if len(batch[field]) >= BATCH_SIZE:
+                                flush()
+
+        # Verwerk resterende lijn (bijv. laatste regel zonder trailing newline)
+        if buffer:
+            offset = file_cursor - len(buffer)
+            line = buffer.decode("utf-8", errors="replace").strip()
+            if line:
+                try:
+                    obj = json.loads(line)
+                except Exception:
+                    errors += 1
+                else:
+                    if isinstance(obj, dict):
+                        total += 1
+                        for field in indexed_fields:
+                            val = obj.get(field)
+                            if val and isinstance(val, str):
+                                norm = normalize(field, val)
+                                if norm:
+                                    batch[field].append((norm, offset))
+                                    if len(batch[field]) >= BATCH_SIZE:
+                                        flush()
+                    else:
+                        errors += 1
     flush()
     _progress_queue.put(local_bytes)
     con.close()
@@ -376,37 +452,27 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
 
     progress_queue: mp.Queue = mp.Queue()
     worker_args = [(str(data_path), s, e, INDEXED_FIELDS, tmp_dbs[i]) for i, (s, e) in enumerate(chunks)]
-    pool: "mp.Pool | None" = None
+    pool: MpPool | None = None
     total_records = total_errors = 0
 
     try:
-        pool   = mp.Pool(processes=n_workers, initializer=_worker_init, initargs=(progress_queue,))
-        result = pool.map_async(_worker, worker_args)
-        pool.close()
+        worker_pool = mp.Pool(processes=n_workers, initializer=_worker_init, initargs=(progress_queue,))
+        pool = worker_pool
+        result = worker_pool.map_async(_worker, worker_args)
+        worker_pool.close()
 
         with Progress(SpinnerColumn(), TextColumn("[bold cyan]{task.description}"),
                       BarColumn(), TaskProgressColumn(), TimeRemainingColumn(), console=console) as prog:
             task      = prog.add_task(f"Parsing ({n_workers} cores) …", total=file_size)
             completed = 0
-            last_progress = time.monotonic()
             while not result.ready():
-                # Drain all pending byte counts from the queue
-                got_data = False
-                while True:
+                # Drain pending progress updates without blocking.
+                while not progress_queue.empty():
                     try:
                         completed += progress_queue.get_nowait()
-                        got_data = True
                     except Exception:
                         break
-                if got_data:
-                    last_progress = time.monotonic()
                 prog.update(task, completed=min(completed, file_size))
-                # Detect stalled workers and surface the error
-                if time.monotonic() - last_progress > 60:
-                    raise RuntimeError(
-                        "No progress for 60s. Worker may have crashed. "
-                        "Try fewer --workers or check available disk space."
-                    )
                 time.sleep(0.15)
             # Drain any remaining messages after result.ready()
             while True:
@@ -416,11 +482,14 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
                     break
             prog.update(task, completed=file_size)
 
-        pool.join()
+        if pool is not None:
+            pool.join()
         for _, n_lines, n_errors in result.get():
             total_records += n_lines; total_errors += n_errors
     except (KeyboardInterrupt, Exception) as exc:
-        if pool: pool.terminate(); pool.join()
+        if pool is not None:
+            pool.terminate()
+            pool.join()
         _cleanup()
         if isinstance(exc, KeyboardInterrupt):
             console.print("\n[yellow]Indexing cancelled.[/]")
@@ -599,6 +668,14 @@ class AppState:
             except Exception: pass
             self._con = None
 
+    def reset_results(self, offsets: list[int], label: str) -> None:
+        """Store new search results and invalidate the page cache."""
+        self.last_offsets    = offsets
+        self.last_label      = label
+        self.page            = 0
+        self._page_cache     = []
+        self._page_cache_idx = -1
+
     def index_exists(self) -> bool:
         return self.index_path.exists()
 
@@ -655,13 +732,25 @@ class AppState:
         self._page_cache_idx = page_idx
         return records
 
-    def export(self, path: Path) -> int:
+    def export(self, path: Path, redact: set[str] | None = None) -> int:
+        """Stream current results to a JSONL file, optionally redacting fields."""
+        return self.export_offsets(self.last_offsets, path, redact=redact)
+
+    def export_offsets(self, offsets: list[int], path: Path,
+                       redact: set[str] | None = None) -> int:
+        """Stream arbitrary offsets to a JSONL file with optional field redaction."""
         n = 0
+        _REDACT_PLACEHOLDER = "[REDACTED]"
         try:
-            with open(self.data_path, "rb") as src, open(path, "w", encoding="utf-8") as dst:
-                for off in self.last_offsets:
+            with open(self.data_path, "rb") as src,                  open(path, "w", encoding="utf-8") as dst:
+                for off in offsets:
                     rec = fetch_record(src, off)
                     if rec:
+                        if redact:
+                            rec = {
+                                k: (_REDACT_PLACEHOLDER if k in redact else v)
+                                for k, v in rec.items()
+                            }
                         dst.write(json.dumps(rec, ensure_ascii=False) + "\n")
                         n += 1
         except OSError as e:
@@ -676,9 +765,12 @@ class AppState:
 # ── Multi-term query parser ───────────────────────────────────────────────────
 # Unquoted value consumes everything up to the next field: token (allows spaces in values)
 _TERM_RE = re.compile(
-    r'(~?)([\w]+):'
-    r'(?:"([^"]*)"'   # quoted value
-    r'|((?:(?!~?[\w]+:).)+))'  # unquoted: up to next field: or end
+    r'(~?)([A-Za-z0-9_]+):'
+    r'(?:'
+    r'"([^"]*)"'
+    r'|'
+    r'([^"]*?)(?=\s+[A-Za-z0-9_~]+:|$)'
+    r')'
 )
 
 def parse_terms(raw: str) -> "list[tuple[str, str, bool]] | str":
@@ -715,9 +807,9 @@ def intersect_offsets(state: AppState, terms: list) -> tuple:
 # ── Command completer ─────────────────────────────────────────────────────────
 COMMANDS = [
     "search", "find", "show", "count", "export",
-    "index", "reindex", "info", "fields",
+    "index", "reindex", "info", "fields", "sample",
     "next", "prev", "n", "p", "page",
-    "help", "clear", "quit", "exit",
+    "purge", "help", "clear", "quit", "exit",
 ]
 
 class SearchCompleter(Completer):
@@ -730,7 +822,7 @@ class SearchCompleter(Completer):
                 if cmd.startswith(prefix.lower()):
                     yield Completion(cmd, start_position=-len(prefix))
             return
-        if words[0].lower() not in ("search", "find", "count"):
+        if words[0].lower() not in ("search", "find", "count", "export"):
             return
         current  = words[-1] if not before.endswith(" ") else ""
         if ":" in current:
@@ -778,7 +870,9 @@ def build_help() -> Panel:
             ("next / n",    "",                 "Next page"),
             ("prev / p",    "",                 "Previous page"),
             ("page",        "<n>",              "Jump to page n"),
-            ("export",      "[filename]",       "Stream all results to JSONL"),
+            ("export",      "[query] [file]",   "Export results — query optional, runs search if given"),
+            ("sample",      "[N]",              "Show N random records from the file (default 5)"),
+            ("purge",       "",                 "Delete index + command history (GDPR erasure)"),
             ("clear",       "",                 "Clear the screen"),
             ("quit / exit", "",                 "Exit"),
         ]),
@@ -792,7 +886,11 @@ def build_help() -> Panel:
             ("search", 'name:"van der berg" status:active',  "← quote spaces"),
             ("count",  "status:active",                      ""),
             ("show",   "1",                                  "← expand first result"),
-            ("export", "results.jsonl",                      ""),
+            ("export", "results.jsonl",                      "← export last search"),
+            ("export", "lastname:smith results.jsonl",        "← search + export in one step"),
+            ("export", "--redact email,phone results.jsonl", "← mask PII fields"),
+            ("sample", "10",                                  "← browse 10 random records"),
+            ("purge",  "",                                    "← wipe index and history"),
         ]),
         RText(""),
         RText(" Keyboard shortcuts", style="bold white"),
@@ -808,11 +906,16 @@ def build_help() -> Panel:
 # ── REPL ──────────────────────────────────────────────────────────────────────
 console = Console()
 
-def run_repl(state: AppState, n_workers: int) -> None:
+def run_repl(state: AppState, n_workers: int, no_history: bool = False) -> None:
     atexit.register(state.close)
     history_file = Path.home() / ".jsonl_search_history"
+    if no_history:
+        from prompt_toolkit.history import InMemoryHistory
+        history = InMemoryHistory()
+    else:
+        history = FileHistory(str(history_file))
     session: PromptSession = PromptSession(
-        history=FileHistory(str(history_file)),
+        history=history,
         completer=SearchCompleter(),
         complete_while_typing=True,
         reserve_space_for_menu=4,
@@ -836,6 +939,19 @@ def run_repl(state: AppState, n_workers: int) -> None:
             )
         except Exception as e:
             banner = f"[bold bright_cyan]jsonl_search[/]  [red]Index error: {e}[/]"
+
+        # Warn if the index is more than 30 days old — underlying data may have changed
+        try:
+            indexed_at = info.get("indexed_at", "")
+            if indexed_at:
+                age_days = (datetime.now() - datetime.fromisoformat(indexed_at)).days
+                if age_days > 30:
+                    console.print(
+                        f"[yellow]⚠[/]  Index is [bold]{age_days}[/] days old — "
+                        f"consider running [bold cyan]reindex[/] if the source file has changed."
+                    )
+        except Exception:
+            pass
     else:
         banner = (
             f"[bold bright_cyan]jsonl_search[/] [dim]v{__version__} ·[/] "
@@ -852,9 +968,13 @@ def run_repl(state: AppState, n_workers: int) -> None:
         except EOFError:
             console.print("[dim]bye[/]"); break
 
-        parts = raw.strip().split(None, 2)
+        parts = raw.strip().split()
         if not parts: continue
-        cmd, *args = parts
+        cmd   = parts[0].lower()
+        # Rebuild args as everything after the command, split on whitespace.
+        # The query parsers (_coerce_legacy, parse_terms) handle multi-word values.
+        args  = parts[1:]
+        cmd   = cmd  # already lowercased above
         cmd = cmd.lower()
         if cmd in ("quit", "exit"):
             console.print("[dim]bye[/]"); break
@@ -967,10 +1087,7 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
         label_str = "  [dim]+[/]  ".join(labels)
         if not offsets:
             console.print(f"  [dim]No results for {label_str}[/]"); return
-        state.last_offsets    = offsets
-        state.last_label      = label_str
-        state.page            = 0
-        state._page_cache_idx = -1
+        state.reset_results(offsets, label_str)
         total = len(offsets)
         console.print(f"  [bold white]{total:,}[/] result(s) …", end="\r")
         page_recs = state.fetch_page(0)
@@ -1032,16 +1149,199 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
         if rec: console.print(render_full_record(rec)); return
 
     if cmd == "export":
-        if not state.last_offsets:
-            console.print("[dim]Nothing to export — run a search first.[/]"); return
-        fname = args[0] if args else f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jsonl"
-        out   = Path(fname)
+        if not state.index_exists():
+            console.print("[yellow]No index.[/] Run [bold cyan]index[/] first."); return
+
+        # Parse redact flags
+        redact_fields: set[str] = set()
+        remaining = []
+        i = 0
+        while i < len(args):
+            if args[i] in ("--redact", "-r") and i + 1 < len(args):
+                for alias in args[i + 1].split(","):
+                    f = resolve_field(alias.strip().lower())
+                    if f:
+                        redact_fields.add(f)
+                    else:
+                        console.print(f"[yellow]Warning:[/] unknown field: {alias!r}")
+                i += 2
+            else:
+                remaining.append(args[i])
+                i += 1
+
+        # Slimmere parsing:
+        # - losse woorden zonder ':' horen bij de vorige queryterm
+        # - alleen tokens met extensie zijn bestandsnamen
+        # - zorgt ervoor dat: export name:de jong
+        #   automatisch wordt -> name:"de jong" (geen filename)
+        query_parts = []
+        filename_tokens = []
+
+        for token in remaining:
+            lower = token.lower()
+
+            # Lijkt dit op een echte bestandsnaam?
+            if any(lower.endswith(ext) for ext in (".jsonl", ".json", ".txt", ".csv")):
+                filename_tokens.append(token)
+                continue
+
+            # Is dit een field:value?
+            if ":" in token:
+                query_parts.append(token)
+                continue
+
+            # Anders is het een los woord -> hoort bij de vorige query term
+            if query_parts:
+                last = query_parts.pop()
+                if ":" in last:
+                    field, val = last.split(":", 1)
+                else:
+                    # fallback: een veld is verplicht, maar we herstellen dit elegant
+                    field = last
+                    val = ""
+
+                # combineer tokens
+                new_val = f"{val} {token}".strip()
+
+                # indien spaties -> quoten
+                if " " in new_val:
+                    new_val = f'"{new_val}"'
+
+                query_parts.append(f"{field}:{new_val}")
+            else:
+                # Geen eerdere query — behandel dit als zoektekst
+                # met fallback veldnaam "default" (wordt later nooit gebruikt
+                # als er geen bijpassend veld bestaat)
+                safe = token
+                if " " in safe:
+                    safe = f'"{safe}"'
+                query_parts.append(f"default:{safe}")
+
+        # filename bepalen (als aanwezig)
+        fname = filename_tokens[-1] if filename_tokens else None
+
+        # Resolve offsets from query, or fallback to last results
+        if query_parts:
+            raw_q = _coerce_legacy(query_parts, fuzzy=False)
+            terms = parse_terms(raw_q)
+            if isinstance(terms, str):
+                console.print(f"[red]{terms}[/]"); return
+            offsets, labels = intersect_offsets(state, terms)
+            label_str = " [dim]+[/] ".join(labels)
+            if not offsets:
+                console.print(f"[dim]No results for {label_str}[/]"); return
+            state.reset_results(offsets, label_str)
+        elif state.last_offsets:
+            offsets = state.last_offsets
+            label_str = state.last_label
+        else:
+            console.print(
+                "[dim]Nothing to export.[/] Run a search first or specify query terms."
+            ); return
+
+        if fname is None:
+            fname = f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jsonl"
+        out = Path(fname)
         if out.exists():
-            console.print(f"[yellow]Warning:[/] {out} already exists, overwriting.")
-        total = len(state.last_offsets)
-        console.print(f"  [dim]Streaming {total:,} records …[/]", end="\r")
-        n = state.export(out)
-        console.print(f"[green]✓[/]  Exported [bold]{n:,}[/] records → [yellow]{out.resolve()}[/]"); return
+            console.print(f"[yellow]Warning:[/] overwriting {out}")
+        if redact_fields:
+            console.print(
+                f" [dim]Redacting fields: [yellow]{', '.join(redact_fields)}[/][/]"
+            )
+
+        total = len(offsets)
+        console.print(f" [dim]Streaming {total:,} records …[/]", end="\r")
+        with Progress(SpinnerColumn(), TextColumn("[bold cyan]{task.description}"),
+                      BarColumn(), TaskProgressColumn(), console=console) as prog:
+            task = prog.add_task(f"Exporting …", total=total)
+            n = 0
+            _RE = "[REDACTED]"
+            try:
+                with open(state.data_path, "rb") as src,                      open(out, "w", encoding="utf-8") as dst:
+                    for off in offsets:
+                        rec = fetch_record(src, off)
+                        if rec:
+                            if redact_fields:
+                                rec = {k: (_RE if k in redact_fields else v)
+                                       for k, v in rec.items()}
+                            dst.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                            n += 1
+                        prog.advance(task)
+            except OSError as e:
+                console.print(f"[red]Export error:[/] {e}"); return
+
+        console.print(f"[green]✓[/] Exported [bold]{n:,}[/] records → [yellow]{out.resolve()}[/]")
+        return
+
+    if cmd == "purge":
+        # Delete index and history file — GDPR right-to-erasure helper
+        deleted = []
+        if state.index_path.exists():
+            try:
+                state.close()
+                state.index_path.unlink()
+                for ext in ("-wal", "-shm"):
+                    state.index_path.with_suffix(state.index_path.suffix + ext).unlink(missing_ok=True)
+                deleted.append(f"index ({state.index_path.name})")
+            except OSError as e:
+                console.print(f"[red]Could not delete index:[/] {e}")
+        hist = Path.home() / ".jsonl_search_history"
+        if hist.exists():
+            try:
+                hist.unlink()
+                deleted.append("command history")
+            except OSError as e:
+                console.print(f"[red]Could not delete history:[/] {e}")
+        if deleted:
+            console.print(f"[green]✓[/]  Deleted: {', '.join(deleted)}")
+            console.print("[dim]Run [bold cyan]index[/] to rebuild the index.[/]")
+        else:
+            console.print("[dim]Nothing to purge.[/]")
+        return
+
+    if cmd == "sample":
+        # Show N random-ish records from the full file (no search needed)
+        if not state.index_exists():
+            console.print("[yellow]No index.[/] Run [bold cyan]index[/] first."); return
+        try:
+            n_sample = int(args[0]) if args else 5
+            n_sample = max(1, min(n_sample, 50))
+        except ValueError:
+            console.print("[red]Usage:[/] sample [N]  (default 5, max 50)"); return
+        info = state.index_info()
+        total_lines = int(info.get("total_lines") or 0)
+        if total_lines == 0:
+            console.print("[dim]No records in index.[/]"); return
+        import random
+        # Pick n_sample evenly-spaced offsets from the first indexed field's table
+        if not INDEXED_FIELDS:
+            console.print("[dim]No fields loaded.[/]"); return
+        t = _table(INDEXED_FIELDS[0])
+        try:
+            total_idx = state.con.execute(f"SELECT COUNT(*) FROM idx_{t}").fetchone()[0]
+            if total_idx == 0:
+                console.print("[dim]Index is empty.[/]"); return
+            step      = max(1, total_idx // n_sample)
+            row_idxs  = [random.randint(i * step, min((i + 1) * step - 1, total_idx - 1))
+                         for i in range(n_sample)]
+            offsets   = []
+            for row_idx in row_idxs:
+                row = state.con.execute(
+                    f"SELECT offset FROM idx_{t} LIMIT 1 OFFSET ?", (row_idx,)
+                ).fetchone()
+                if row:
+                    offsets.append(row[0])
+        except sqlite3.OperationalError as e:
+            console.print(f"[red]Sample error:[/] {e}"); return
+
+        records = []
+        with open(state.data_path, "rb") as fh:
+            for off in offsets:
+                rec = fetch_record(fh, off)
+                if rec: records.append(rec)
+        if records:
+            console.print(render_summary_table(records, title=f"Sample of {len(records)} records"))
+        return
 
     console.print(f"[red]Unknown command:[/] {cmd!r}  (type [bold cyan]help[/])")
 
@@ -1061,6 +1361,8 @@ def main() -> None:
                    help=f"Worker processes for indexing (default: {default_workers})")
     p.add_argument("--version", action="version", version=f"jsonl_search {__version__}")
     p.add_argument("--verbose", action="store_true", help="Enable debug logging")
+    p.add_argument("--history", action="store_true",
+                   help="Persist command history to ~/.jsonl_search_history (off by default — search terms may contain PII)")
     args = p.parse_args()
 
     if args.verbose:
@@ -1076,7 +1378,7 @@ def main() -> None:
 
     if hasattr(signal, "SIGTERM"):  # SIGTERM not reliably available on Windows
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    run_repl(AppState(data_path, index_path), max(1, args.workers))
+    run_repl(AppState(data_path, index_path), max(1, args.workers), no_history=not args.history)
 
 
 if __name__ == "__main__":

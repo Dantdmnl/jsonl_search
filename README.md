@@ -64,18 +64,19 @@ python jsonl_search.py your_data.jsonl
 
 ## Usage
 
-```
+```text
 ./run.sh [file] [options]
 .\run.ps1 [file] [options]
 ```
 
-| Argument | Description |
+|Argument|Description|
 |---|---|
-| `file` | JSONL data file. If omitted, auto-detects the first `.jsonl` or `.txt` in the current directory. |
-| `--index <path>` | Path to index DB. Default: `<file>.idx` next to the data file. |
-| `--workers <n>` | CPU cores to use during indexing. Default: all cores. |
-| `--verbose` | Enable debug logging. |
-| `--version` | Print version and exit. |
+|`file`|JSONL data file. If omitted, auto-detects the first `.jsonl` or `.txt` in the current directory.|
+|`--index <path>`|Path to index DB. Default: `<file>.idx` next to the data file.|
+|`--workers <n>`|CPU cores to use during indexing. Default: all cores.|
+|`--history`|Persist command history to `~/.jsonl_search_history` (off by default).|
+|`--verbose`|Enable debug logging.|
+|`--version`|Print version and exit.|
 
 ---
 
@@ -83,7 +84,7 @@ python jsonl_search.py your_data.jsonl
 
 **Step 1 — build the index** (once, reuse every run):
 
-```
+```text
 ❯ index
 ```
 
@@ -91,7 +92,7 @@ This scans the entire file in parallel and writes a SQLite index. On a 90 GB fil
 
 **Step 2 — search:**
 
-```
+```text
 ❯ search email:user@example.com
 ❯ search name:smith birthdate:1985
 ❯ find name:smith
@@ -102,20 +103,27 @@ This scans the entire file in parallel and writes a SQLite index. On a 90 GB fil
 
 ## Query syntax
 
-| Syntax | Meaning |
+|Syntax|Meaning|
 |---|---|
-| `search field:value` | Exact match (case-insensitive) |
-| `find field:value` | Fuzzy / partial match |
-| `search f1:v1 f2:v2` | AND — both fields must match |
-| `search f1:v1 ~f2:v2` | Exact on f1, fuzzy on f2 |
-| `search field:"two words"` | Quote values containing spaces |
-| `count field:value` | Count matches without loading records |
+|`search field:value`|Exact match (case-insensitive)|
+|`find field:value`|Fuzzy / partial match|
+|`search f1:v1 f2:v2`|AND — both fields must match|
+|`search f1:v1 ~f2:v2`|Exact on f1, fuzzy on f2|
+|`search field:"two words"`|Quote values containing spaces|
+|`count field:value`|Count matches without loading records|
+
+Export supports optional redaction for sensitive fields:
+
+```text
+export --redact email,phone results.jsonl
+export lastname:smith --redact email,phone results.jsonl
+```
 
 ### Partial date search
 
 Date fields accept partial values and automatically become prefix searches:
 
-```
+```text
 search birthdate:1990          → all of 1990
 search birthdate:1990-07       → July 1990
 search birthdate:1990-07-15    → exact date
@@ -126,35 +134,37 @@ search birthdate:15-07-1990    → same (DD-MM-YYYY accepted)
 
 Values are normalized at both index time and query time, so formatting differences are transparent:
 
-| Field type | Example input | Stored / searched as |
+|Field type|Example input|Stored / searched as|
 |---|---|---|
-| Phone / mobile | `06-12 34 56 78`, `0612345678` | `+31612345678` |
-| Email | `User@Example.COM` | `user@example.com` |
-| Date | `15-07-1990`, `19900715` | `1990-07-15` |
-| ID / passport | `AB 123 456` | `AB123456` |
-| Name / text | `Ångström` | `angstrom` |
+|Phone / mobile|`06-12 34 56 78`, `0612345678`|`+31612345678`|
+|Email|`User@Example.COM`|`user@example.com`|
+|Date|`15-07-1990`, `19900715`|`1990-07-15`|
+|ID / passport|`AB 123 456`|`AB123456`|
+|Name / text|`Ångström`|`angstrom`|
 
 ---
 
 ## Commands
 
-| Command | Description |
+|Command|Description|
 |---|---|
-| `index` | Build / rebuild the search index |
-| `reindex` | Force rebuild |
-| `info` | Show index metadata |
-| `fields` | List indexed fields, aliases, and normalizers |
-| `search field:value …` | Exact-match search, multiple terms = AND |
-| `find field:value …` | Fuzzy search |
-| `count field:value …` | Count matches without loading records |
-| `show <N>` | Expand result #N on the current page |
-| `show <value>` | Look up a record by identifier |
-| `next` / `n` | Next page |
-| `prev` / `p` | Previous page |
-| `page <n>` | Jump to page n |
-| `export [filename]` | Stream all results to a JSONL file |
-| `clear` | Clear the screen |
-| `quit` / `exit` | Exit |
+|`index`|Build / rebuild the search index|
+|`reindex`|Force rebuild|
+|`info`|Show index metadata|
+|`fields`|List indexed fields, aliases, and normalizers|
+|`search field:value …`|Exact-match search, multiple terms = AND|
+|`find field:value …`|Fuzzy search|
+|`count field:value …`|Count matches without loading records|
+|`show <N>`|Expand result #N on the current page|
+|`show <value>`|Look up a record by identifier|
+|`next` / `n`|Next page|
+|`prev` / `p`|Previous page|
+|`page <n>`|Jump to page n|
+|`export [query] [filename]`|Export current results, or run query and export directly|
+|`sample [N]`|Show N random records from the indexed file (default 5, max 50)|
+|`purge`|Delete index and command history (GDPR erasure helper)|
+|`clear`|Clear the screen|
+|`quit` / `exit`|Exit|
 
 Tab-completion is available for commands and field names.
 
@@ -162,13 +172,13 @@ Tab-completion is available for commands and field names.
 
 ## Files
 
-| File | Description |
+|File|Description|
 |---|---|
-| `jsonl_search.py` | The tool |
-| `run.sh` | Bash launcher (Linux / macOS) |
-| `run.ps1` | PowerShell launcher (Windows) |
-| `<data>.idx` | Generated SQLite index — can be deleted and rebuilt at any time |
-| `.venv/` | Python virtual environment — can be deleted to reset |
+|`jsonl_search.py`|The tool|
+|`run.sh`|Bash launcher (Linux / macOS)|
+|`run.ps1`|PowerShell launcher (Windows)|
+|`<data>.idx`|Generated SQLite index — can be deleted and rebuilt at any time|
+|`.venv/`|Python virtual environment — can be deleted to reset|
 
 The index file does not contain record data — only field values and byte offsets. It is safe to regenerate from the original data file.
 
@@ -179,5 +189,6 @@ The index file does not contain record data — only field values and byte offse
 - The index stores **normalized field values and byte offsets only** — not full records.
 - Exported JSONL files contain full records and should be treated with the same care as the source file.
 - The tool does not make any network connections.
-- History of typed commands is saved to `~/.jsonl_search_history`. Delete this file if needed.
+- Command history is **off by default**. Enable with `--history` if you want persistent command history.
+- If enabled, history is stored in `~/.jsonl_search_history`. Delete this file if needed.
 - When processing sensitive data, ensure the working directory and index location are on an encrypted volume with appropriate access controls.
