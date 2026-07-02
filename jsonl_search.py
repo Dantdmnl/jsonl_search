@@ -14,9 +14,14 @@ Usage:
     python jsonl_search.py data.jsonl --workers 8
 """
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 
 import sys
+
+if "--version" in sys.argv or "-V" in sys.argv:
+    print(f"jsonl_search {__version__}")
+    sys.exit(0)
+
 import json
 import sqlite3
 import argparse
@@ -26,6 +31,7 @@ import re
 import signal
 import time
 import unicodedata
+import uuid
 import multiprocessing as mp
 from multiprocessing.pool import Pool as MpPool
 from pathlib import Path
@@ -66,9 +72,15 @@ def _db_uri(p, mode: str = "ro") -> str:
     """
     return f"{Path(p).resolve().as_uri()}?mode={mode}"
 
+def _same_path(a: Path, b: Path) -> bool:
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return False
+
 
 # ─ Tuning constants ──────────────────────────────────────────────────────────
-# Windows werkt sneller met grotere batches
+# Larger batches reduce SQLite commit overhead, especially on Windows.
 BATCH_SIZE   = 200_000
 RESULTS_PAGE = 10
 
@@ -315,7 +327,7 @@ def _worker_init(q: mp.Queue) -> None:
 def _worker(args: tuple) -> tuple[str, int, int]:
     file_path, start, end, indexed_fields, temp_db = args
     con = sqlite3.connect(temp_db)
-    # Snelle SQLite instellingen voor Windows
+    # Fast, disposable per-worker databases. The final index is durable.
     con.execute("PRAGMA journal_mode=OFF")
     con.execute("PRAGMA synchronous=OFF")
     con.execute("PRAGMA locking_mode=EXCLUSIVE")
@@ -335,7 +347,7 @@ def _worker(args: tuple) -> tuple[str, int, int]:
             batch[field].clear()
         con.commit()
 
-    # Veilige snelle leesmethode: blokgewijs, lage RAM footprint
+    # Block reads keep memory usage low even for very large files.
     CHUNK = 32 * 1024 * 1024  # 32MB chunks
     with open(file_path, "rb") as fh:
         fh.seek(start)
@@ -352,11 +364,13 @@ def _worker(args: tuple) -> tuple[str, int, int]:
 
             file_cursor += len(chunk)
             local_bytes += len(chunk)
+            if _progress_queue is not None:
+                _progress_queue.put(len(chunk))
             data = buffer + chunk
 
-            # Split op newline
+            # Split on newlines and keep the incomplete tail for the next chunk.
             lines = data.split(b"\n")
-            buffer = lines.pop()  # laatste incomplete lijn bewaren
+            buffer = lines.pop()  # keep the trailing incomplete line
 
             # Absolute offset van de eerste byte in 'data'
             offset_cursor = file_cursor - len(data)
@@ -389,7 +403,7 @@ def _worker(args: tuple) -> tuple[str, int, int]:
                             if len(batch[field]) >= BATCH_SIZE:
                                 flush()
 
-        # Verwerk resterende lijn (bijv. laatste regel zonder trailing newline)
+        # Process the final line when the file does not end with a newline.
         if buffer:
             offset = file_cursor - len(buffer)
             line = buffer.decode("utf-8", errors="replace").strip()
@@ -412,7 +426,6 @@ def _worker(args: tuple) -> tuple[str, int, int]:
                     else:
                         errors += 1
     flush()
-    _progress_queue.put(local_bytes)
     con.close()
     return temp_db, total, errors
 
@@ -437,10 +450,12 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
 
     file_size = data_path.stat().st_size
     chunks    = _find_chunk_boundaries(data_path, n_workers)
+    n_workers = max(1, min(n_workers, len(chunks)))
     console.print(f"  [dim]{n_workers} workers · {file_size / 1_073_741_824:.1f} GB[/]\n")
 
     tmp_dir = index_path.parent
-    tmp_dbs = [str(tmp_dir / f"_jls_tmp_{i}.db") for i in range(n_workers)]
+    run_id = f"{time.time_ns()}_{uuid.uuid4().hex[:8]}"
+    tmp_dbs = [str(tmp_dir / f"_jls_tmp_{run_id}_{i}.db") for i in range(n_workers)]
 
     def _cleanup() -> None:
         for p in tmp_dbs:
@@ -542,6 +557,9 @@ def build_index(data_path: Path, index_path: Path, n_workers: int) -> bool:
                 prog.advance(task)
 
         _set_meta(con, "data_path",   str(data_path.resolve()))
+        stat = data_path.stat()
+        _set_meta(con, "data_size",   str(stat.st_size))
+        _set_meta(con, "data_mtime",  str(stat.st_mtime_ns))
         _set_meta(con, "indexed_at",  datetime.now().isoformat(timespec="seconds"))
         _set_meta(con, "total_lines", str(total_records))
         _set_meta(con, "errors",      str(total_errors))
@@ -683,7 +701,8 @@ class AppState:
         if not self.index_exists(): return {}
         try:
             return {k: _get_meta(self.con, k) for k in
-                    ("data_path", "indexed_at", "total_lines", "errors", "fields", "version")}
+                    ("data_path", "data_size", "data_mtime", "indexed_at",
+                     "total_lines", "errors", "fields", "version")}
         except Exception:
             return {}
 
@@ -741,8 +760,16 @@ class AppState:
         """Stream arbitrary offsets to a JSONL file with optional field redaction."""
         n = 0
         _REDACT_PLACEHOLDER = "[REDACTED]"
+        path = path.expanduser()
+        tmp_path = path.parent / f".{path.name}.{uuid.uuid4().hex}.tmp"
         try:
-            with open(self.data_path, "rb") as src,                  open(path, "w", encoding="utf-8") as dst:
+            if _same_path(path, self.data_path):
+                console.print("[red]Refusing to export over the source data file.[/]")
+                return 0
+            if not path.parent.exists() or not path.parent.is_dir():
+                console.print(f"[red]Export error:[/] invalid directory: {path.parent}")
+                return 0
+            with open(self.data_path, "rb") as src, open(tmp_path, "w", encoding="utf-8") as dst:
                 for off in offsets:
                     rec = fetch_record(src, off)
                     if rec:
@@ -753,7 +780,12 @@ class AppState:
                             }
                         dst.write(json.dumps(rec, ensure_ascii=False) + "\n")
                         n += 1
+            tmp_path.replace(path)
         except OSError as e:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
             console.print(f"[red]Export error:[/] {e}")
         return n
 
@@ -859,8 +891,8 @@ def build_help() -> Panel:
     return Panel(Group(
         RText(" Commands", style="bold white"),
         ct([
-            ("index",       "",                 "Build / rebuild the search index"),
-            ("reindex",     "",                 "Force rebuild"),
+            ("index",       "",                 "Build the search index if it does not exist"),
+            ("reindex",     "[--yes]",          "Rebuild an existing index after confirmation"),
             ("info",        "",                 "Show index metadata"),
             ("fields",      "",                 "List all indexed fields and aliases"),
             ("search",      "field:value …",    "Exact match · multiple terms = AND"),
@@ -870,9 +902,9 @@ def build_help() -> Panel:
             ("next / n",    "",                 "Next page"),
             ("prev / p",    "",                 "Previous page"),
             ("page",        "<n>",              "Jump to page n"),
-            ("export",      "[query] [file]",   "Export results — query optional, runs search if given"),
+            ("export",      "[query] [file]",   "Export results; use --force to overwrite"),
             ("sample",      "[N]",              "Show N random records from the file (default 5)"),
-            ("purge",       "",                 "Delete index + command history (GDPR erasure)"),
+            ("purge",       "[--yes]",          "Delete index + command history after confirmation"),
             ("clear",       "",                 "Clear the screen"),
             ("quit / exit", "",                 "Exit"),
         ]),
@@ -887,6 +919,7 @@ def build_help() -> Panel:
             ("count",  "status:active",                      ""),
             ("show",   "1",                                  "← expand first result"),
             ("export", "results.jsonl",                      "← export last search"),
+            ("export", "--force results.jsonl",              "← overwrite an existing export"),
             ("export", "lastname:smith results.jsonl",        "← search + export in one step"),
             ("export", "--redact email,phone results.jsonl", "← mask PII fields"),
             ("sample", "10",                                  "← browse 10 random records"),
@@ -940,8 +973,30 @@ def run_repl(state: AppState, n_workers: int, no_history: bool = False) -> None:
         except Exception as e:
             banner = f"[bold bright_cyan]jsonl_search[/]  [red]Index error: {e}[/]"
 
-        # Warn if the index is more than 30 days old — underlying data may have changed
+        # Warn when the index looks stale or was copied from another source file.
         try:
+            indexed_data = info.get("data_path", "")
+            if indexed_data and not _same_path(Path(indexed_data), state.data_path):
+                console.print(
+                    f"[yellow]Warning:[/] Index was built for [dim]{indexed_data}[/], "
+                    f"but this session uses [dim]{state.data_path.resolve()}[/]. "
+                    f"Run [bold cyan]reindex[/] if that is not intentional."
+                )
+
+            current = state.data_path.stat()
+            indexed_size = info.get("data_size")
+            indexed_mtime = info.get("data_mtime")
+            if indexed_size and int(indexed_size) != current.st_size:
+                console.print(
+                    "[yellow]Warning:[/] Data file size has changed since indexing; "
+                    "search results may be stale."
+                )
+            elif indexed_mtime and int(indexed_mtime) != current.st_mtime_ns:
+                console.print(
+                    "[yellow]Warning:[/] Data file timestamp has changed since indexing; "
+                    "consider running [bold cyan]reindex[/]."
+                )
+
             indexed_at = info.get("indexed_at", "")
             if indexed_at:
                 age_days = (datetime.now() - datetime.fromisoformat(indexed_at)).days
@@ -1014,6 +1069,32 @@ def _lookup_by_value(state: AppState, value: str) -> dict | None:
                 return fetch_record(fh, offs[0])
     return None
 
+def _pop_flags(args: list[str], flags: set[str]) -> tuple[list[str], bool]:
+    """Return args without any matching flags, plus whether a flag was present."""
+    cleaned: list[str] = []
+    found = False
+    for arg in args:
+        if arg in flags:
+            found = True
+        else:
+            cleaned.append(arg)
+    return cleaned, found
+
+def _confirm_action(prompt: str, expected: str | None = None) -> bool:
+    suffix = f" Type {expected!r} to continue: " if expected else " Continue? [y/N] "
+    try:
+        answer = console.input(f"[bold yellow]{prompt}[/]{suffix}")
+    except (KeyboardInterrupt, EOFError):
+        console.print("\n[dim]Cancelled.[/]")
+        return False
+    if expected:
+        ok = answer.strip() == expected
+    else:
+        ok = answer.strip().lower() in ("y", "yes")
+    if not ok:
+        console.print("[dim]Cancelled.[/]")
+    return ok
+
 def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> None:
 
     if cmd == "clear":
@@ -1048,15 +1129,38 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
         tbl.add_row("Data file",      info.get("data_path", "?"))
         tbl.add_row("Index file",     str(state.index_path))
         tbl.add_row("Indexed at",     info.get("indexed_at", "?"))
+        if info.get("data_size"):
+            tbl.add_row("Data size",  f"{int(info.get('data_size') or 0):,} bytes")
         tbl.add_row("Total records",  f"{int(info.get('total_lines') or 0):,}")
         tbl.add_row("Indexed fields", str(len(INDEXED_FIELDS)))
         tbl.add_row("Parse errors",   info.get("errors", "0"))
         console.print(Panel(tbl, title="[dim]index info[/]", border_style="bright_black")); return
 
-    if cmd in ("index", "reindex"):
+    if cmd == "index":
+        if state.index_exists():
+            console.print(
+                "[yellow]Index already exists.[/] Use [bold cyan]reindex[/] "
+                "to rebuild it, or choose another path with [bold cyan]--index[/]."
+            )
+            return
         console.print(f"[dim]Building index for [bold]{state.data_path.name}[/] …[/]\n")
-        ok = build_index(state.data_path, state.index_path, n_workers)
         state.close()
+        ok = build_index(state.data_path, state.index_path, n_workers)
+        if ok: state.load_fields()
+        return
+
+    if cmd == "reindex":
+        args, yes = _pop_flags(args, {"--yes", "-y"})
+        if args:
+            console.print("[red]Usage:[/] reindex [--yes]"); return
+        if state.index_exists() and not yes:
+            if not _confirm_action(
+                f"Rebuild index at {state.index_path}? Existing index contents will be replaced."
+            ):
+                return
+        console.print(f"[dim]Building index for [bold]{state.data_path.name}[/] …[/]\n")
+        state.close()
+        ok = build_index(state.data_path, state.index_path, n_workers)
         if ok: state.load_fields()
         return
 
@@ -1154,6 +1258,7 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
 
         # Parse redact flags
         redact_fields: set[str] = set()
+        force_overwrite = False
         remaining = []
         i = 0
         while i < len(args):
@@ -1165,59 +1270,52 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
                     else:
                         console.print(f"[yellow]Warning:[/] unknown field: {alias!r}")
                 i += 2
+            elif args[i] in ("--force", "-f"):
+                force_overwrite = True
+                i += 1
             else:
                 remaining.append(args[i])
                 i += 1
 
-        # Slimmere parsing:
-        # - losse woorden zonder ':' horen bij de vorige queryterm
-        # - alleen tokens met extensie zijn bestandsnamen
-        # - zorgt ervoor dat: export name:de jong
-        #   automatisch wordt -> name:"de jong" (geen filename)
+        # Loose words without ':' belong to the previous query term. Only tokens
+        # with export-like extensions are treated as filenames.
         query_parts = []
         filename_tokens = []
 
         for token in remaining:
             lower = token.lower()
 
-            # Lijkt dit op een echte bestandsnaam?
+            # Does this look like an export filename?
             if any(lower.endswith(ext) for ext in (".jsonl", ".json", ".txt", ".csv")):
                 filename_tokens.append(token)
                 continue
 
-            # Is dit een field:value?
+            # Is this a field:value term?
             if ":" in token:
                 query_parts.append(token)
                 continue
 
-            # Anders is het een los woord -> hoort bij de vorige query term
+            # Otherwise it is a loose word and belongs to the previous query term.
             if query_parts:
                 last = query_parts.pop()
                 if ":" in last:
                     field, val = last.split(":", 1)
                 else:
-                    # fallback: een veld is verplicht, maar we herstellen dit elegant
                     field = last
                     val = ""
 
-                # combineer tokens
                 new_val = f"{val} {token}".strip()
 
-                # indien spaties -> quoten
                 if " " in new_val:
                     new_val = f'"{new_val}"'
 
                 query_parts.append(f"{field}:{new_val}")
             else:
-                # Geen eerdere query — behandel dit als zoektekst
-                # met fallback veldnaam "default" (wordt later nooit gebruikt
-                # als er geen bijpassend veld bestaat)
                 safe = token
                 if " " in safe:
                     safe = f'"{safe}"'
                 query_parts.append(f"default:{safe}")
 
-        # filename bepalen (als aanwezig)
         fname = filename_tokens[-1] if filename_tokens else None
 
         # Resolve offsets from query, or fallback to last results
@@ -1241,9 +1339,23 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
 
         if fname is None:
             fname = f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jsonl"
-        out = Path(fname)
-        if out.exists():
-            console.print(f"[yellow]Warning:[/] overwriting {out}")
+        out = Path(fname).expanduser()
+        out_parent = out.parent if str(out.parent) else Path(".")
+        if not out_parent.exists():
+            console.print(f"[red]Export error:[/] directory does not exist: {out_parent}")
+            return
+        if not out_parent.is_dir():
+            console.print(f"[red]Export error:[/] not a directory: {out_parent}")
+            return
+        if _same_path(out, state.data_path):
+            console.print("[red]Refusing to export over the source data file.[/]")
+            return
+        if out.exists() and not force_overwrite:
+            console.print(
+                f"[yellow]Refusing to overwrite:[/] {out}. "
+                "Choose a new filename or add [bold cyan]--force[/]."
+            )
+            return
         if redact_fields:
             console.print(
                 f" [dim]Redacting fields: [yellow]{', '.join(redact_fields)}[/][/]"
@@ -1256,8 +1368,9 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
             task = prog.add_task(f"Exporting …", total=total)
             n = 0
             _RE = "[REDACTED]"
+            tmp_out = out_parent / f".{out.name}.{uuid.uuid4().hex}.tmp"
             try:
-                with open(state.data_path, "rb") as src,                      open(out, "w", encoding="utf-8") as dst:
+                with open(state.data_path, "rb") as src, open(tmp_out, "w", encoding="utf-8") as dst:
                     for off in offsets:
                         rec = fetch_record(src, off)
                         if rec:
@@ -1267,14 +1380,30 @@ def _dispatch(cmd: str, args: list[str], state: AppState, n_workers: int) -> Non
                             dst.write(json.dumps(rec, ensure_ascii=False) + "\n")
                             n += 1
                         prog.advance(task)
+                if force_overwrite:
+                    tmp_out.replace(out)
+                else:
+                    tmp_out.rename(out)
             except OSError as e:
+                try:
+                    tmp_out.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 console.print(f"[red]Export error:[/] {e}"); return
 
         console.print(f"[green]✓[/] Exported [bold]{n:,}[/] records → [yellow]{out.resolve()}[/]")
         return
 
     if cmd == "purge":
-        # Delete index and history file — GDPR right-to-erasure helper
+        args, yes = _pop_flags(args, {"--yes", "-y"})
+        if args:
+            console.print("[red]Usage:[/] purge [--yes]"); return
+        if not yes and not _confirm_action(
+            "Delete this tool's index files and command history?", expected="purge"
+        ):
+            return
+
+        # Delete index and history file — GDPR right-to-erasure helper.
         deleted = []
         if state.index_path.exists():
             try:
@@ -1368,20 +1497,33 @@ def main() -> None:
     if args.verbose:
         logging.basicConfig(level=logging.DEBUG)
 
-    data_path  = Path(args.data)
-    index_path = Path(args.index) if args.index else data_path.with_suffix(data_path.suffix + ".idx")
+    data_path  = Path(args.data).expanduser()
+    index_path = Path(args.index).expanduser() if args.index else data_path.with_suffix(data_path.suffix + ".idx")
 
     if not data_path.exists():
         p.error(f"Data file not found: {data_path}")
     if not data_path.is_file():
         p.error(f"Not a file: {data_path}")
+    if not index_path.parent.exists():
+        p.error(f"Index directory does not exist: {index_path.parent}")
+    if _same_path(index_path, data_path):
+        p.error("Index path must be different from the data file path")
+    if args.workers < 1:
+        p.error("--workers must be at least 1")
+    worker_count = min(args.workers, mp.cpu_count())
+    if worker_count < args.workers:
+        console.print(
+            f"[yellow]Requested {args.workers} workers; using {worker_count} "
+            "available CPU cores instead.[/]"
+        )
 
     if hasattr(signal, "SIGTERM"):  # SIGTERM not reliably available on Windows
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    run_repl(AppState(data_path, index_path), max(1, args.workers), no_history=not args.history)
+    run_repl(AppState(data_path, index_path), worker_count, no_history=not args.history)
 
 
 if __name__ == "__main__":
+    mp.freeze_support()
     # fork is fastest on Linux/macOS; Windows only supports spawn
     if sys.platform != "win32":
         mp.set_start_method("fork", force=True)

@@ -71,12 +71,17 @@ python jsonl_search.py your_data.jsonl
 
 |Argument|Description|
 |---|---|
-|`file`|JSONL data file. If omitted, auto-detects the first `.jsonl` or `.txt` in the current directory.|
+|`file`|JSONL data file. If omitted, auto-detects the first `.jsonl`, `.ndjson`, or `.txt` in the current directory.|
 |`--index <path>`|Path to index DB. Default: `<file>.idx` next to the data file.|
 |`--workers <n>`|CPU cores to use during indexing. Default: all cores.|
 |`--history`|Persist command history to `~/.jsonl_search_history` (off by default).|
 |`--verbose`|Enable debug logging.|
 |`--version`|Print version and exit.|
+|`--no-pause`|Windows launcher only: fail fast instead of waiting before close on errors.|
+|`--no-prompt`|Linux/macOS launcher only: fail fast instead of prompting when no data file is found.|
+
+On Windows, `.\run.ps1` prompts for a data file path if auto-detection does not find one, so the launcher window does not immediately disappear.
+On Linux/macOS, `./run.sh` also prompts for a data file path when run interactively; use `--no-prompt` for scripts.
 
 ---
 
@@ -89,6 +94,8 @@ python jsonl_search.py your_data.jsonl
 ```
 
 This scans the entire file in parallel and writes a SQLite index. On a 90 GB file with 16 cores this takes roughly 2–4 minutes. The index is written as `<filename>.idx`.
+
+If an index already exists, `index` will not overwrite it. Use `reindex` when you intentionally want to rebuild.
 
 **Step 2 — search:**
 
@@ -148,8 +155,8 @@ Values are normalized at both index time and query time, so formatting differenc
 
 |Command|Description|
 |---|---|
-|`index`|Build / rebuild the search index|
-|`reindex`|Force rebuild|
+|`index`|Build the search index if it does not already exist|
+|`reindex [--yes]`|Rebuild an existing search index after confirmation|
 |`info`|Show index metadata|
 |`fields`|List indexed fields, aliases, and normalizers|
 |`search field:value …`|Exact-match search, multiple terms = AND|
@@ -161,8 +168,9 @@ Values are normalized at both index time and query time, so formatting differenc
 |`prev` / `p`|Previous page|
 |`page <n>`|Jump to page n|
 |`export [query] [filename]`|Export current results, or run query and export directly|
+|`export --force [query] [filename]`|Allow overwriting an existing export file|
 |`sample [N]`|Show N random records from the indexed file (default 5, max 50)|
-|`purge`|Delete index and command history (GDPR erasure helper)|
+|`purge [--yes]`|Delete index and command history after confirmation (GDPR erasure helper)|
 |`clear`|Clear the screen|
 |`quit` / `exit`|Exit|
 
