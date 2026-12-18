@@ -388,6 +388,27 @@ class DemoDataTests(TempDirTest):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_release_helper(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            import release
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(release.check(f"v{js.__version__}"), js.__version__)
+        self.assertIn("###", release.notes(js.__version__))
+        with self.assertRaises(SystemExit):
+            release.check("v0.0.0")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = Path(tmp.name) / "release.zip"
+        release.build_zip(out)
+        import zipfile
+        with zipfile.ZipFile(out) as zf:
+            names = zf.namelist()
+            ps1 = zf.read(f"jsonl_search-v{js.__version__}/run.ps1")
+        self.assertIn(f"jsonl_search-v{js.__version__}/jsonl_search.py", names)
+        self.assertNotIn(b"\n", ps1.replace(b"\r\n", b""))    # CRLF only
+
     def test_launcher_dependencies_match_pyproject(self):
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         declared = re.search(r"dependencies = \[(.*?)\]", pyproject, re.S).group(1)

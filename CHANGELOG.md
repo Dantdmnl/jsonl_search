@@ -18,6 +18,7 @@ This release changes the index format. Run `reindex` once on existing indexes; t
 - `jsonl_search.cmd` starts the Windows launcher by double-click or drag-and-drop.
 - A documentation website built with Zensical from `docs/`, published on GitHub Pages, with terminal images made from demo data by `scripts/docs_screenshots.py`. The README is now a short overview that links to it.
 - A disclaimer and legal notice (`docs/disclaimer.md`, summarized in the README) on liability and the GDPR (AVG) obligations of whoever searches personal data.
+- Releases are published by GitHub Actions when a version tag is pushed, after every test passed on it, with the changelog section as release notes.
 - `export --redact` accepts a whole object (`--redact address`) as well as single fields.
 - The result table shows nested values as their own columns (`address.city`) and picks as many columns as fit the terminal width.
 - Unit and end-to-end tests, a CI matrix for Windows, Linux and macOS on Python 3.10, 3.12 and 3.14, and `pyproject.toml`.

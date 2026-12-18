@@ -10,6 +10,7 @@ These instructions apply to the entire repository.
 - `demo/make_demo_data.py` generates fictional demo data; a test indexes its output and compares the counts.
 - `docs/` is the Zensical documentation site (`zensical.toml`, `.github/workflows/docs.yml`). `scripts/docs_screenshots.py` regenerates the terminal images in `docs/assets/` from demo data; run it after changing how results are shown. Update the docs page that describes a behaviour when you change that behaviour.
 - `CHANGELOG.md` records every user-visible change.
+- `scripts/release.py` is used by the release job in `.github/workflows/ci.yml`: pushing a tag `vX.Y.Z` on `main` publishes the release after the tests pass. Never create releases by hand.
 
 ## Constraints
 
