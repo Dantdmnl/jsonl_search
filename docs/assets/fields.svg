@@ -1,0 +1,188 @@
+<svg class="rich-terminal" viewBox="0 0 1287 855.1999999999999" xmlns="http://www.w3.org/2000/svg">
+    <!-- Generated with Rich https://www.textualize.io -->
+    <style>
+
+    @font-face {
+        font-family: "Fira Code";
+        src: local("FiraCode-Regular");
+        font-style: normal;
+        font-weight: 400;
+    }
+    @font-face {
+        font-family: "Fira Code";
+        src: local("FiraCode-Bold");
+        font-style: bold;
+        font-weight: 700;
+    }
+
+    .terminal-1469472726-matrix {
+        font-family: Fira Code, monospace;
+        font-size: 20px;
+        line-height: 24.4px;
+        font-variant-east-asian: full-width;
+    }
+
+    .terminal-1469472726-title {
+        font-size: 18px;
+        font-weight: bold;
+        font-family: arial;
+    }
+
+    .terminal-1469472726-r1 { fill: #398280;font-weight: bold }
+.terminal-1469472726-r2 { fill: #c5c8c6 }
+.terminal-1469472726-r3 { fill: #98729f;font-weight: bold }
+.terminal-1469472726-r4 { fill: #68a0b3;font-weight: bold }
+.terminal-1469472726-r5 { fill: #d0b344 }
+.terminal-1469472726-r6 { fill: #868887 }
+.terminal-1469472726-r7 { fill: #868887;font-weight: bold }
+    </style>
+
+    <defs>
+    <clipPath id="terminal-1469472726-clip-terminal">
+      <rect x="0" y="0" width="1267.8" height="804.1999999999999" />
+    </clipPath>
+    <clipPath id="terminal-1469472726-line-0">
+    <rect x="0" y="1.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-1">
+    <rect x="0" y="25.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-2">
+    <rect x="0" y="50.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-3">
+    <rect x="0" y="74.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-4">
+    <rect x="0" y="99.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-5">
+    <rect x="0" y="123.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-6">
+    <rect x="0" y="147.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-7">
+    <rect x="0" y="172.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-8">
+    <rect x="0" y="196.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-9">
+    <rect x="0" y="221.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-10">
+    <rect x="0" y="245.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-11">
+    <rect x="0" y="269.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-12">
+    <rect x="0" y="294.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-13">
+    <rect x="0" y="318.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-14">
+    <rect x="0" y="343.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-15">
+    <rect x="0" y="367.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-16">
+    <rect x="0" y="391.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-17">
+    <rect x="0" y="416.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-18">
+    <rect x="0" y="440.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-19">
+    <rect x="0" y="465.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-20">
+    <rect x="0" y="489.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-21">
+    <rect x="0" y="513.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-22">
+    <rect x="0" y="538.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-23">
+    <rect x="0" y="562.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-24">
+    <rect x="0" y="587.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-25">
+    <rect x="0" y="611.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-26">
+    <rect x="0" y="635.9" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-27">
+    <rect x="0" y="660.3" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-28">
+    <rect x="0" y="684.7" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-29">
+    <rect x="0" y="709.1" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-30">
+    <rect x="0" y="733.5" width="1268.8" height="24.65"/>
+            </clipPath>
+<clipPath id="terminal-1469472726-line-31">
+    <rect x="0" y="757.9" width="1268.8" height="24.65"/>
+            </clipPath>
+    </defs>
+
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="1285" height="853.2" rx="8"/><text class="terminal-1469472726-title" fill="#c5c8c6" text-anchor="middle" x="642" y="27">jsonl_search&#160;—&#160;fields</text>
+            <g transform="translate(26,22)">
+            <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
+            <circle cx="22" cy="0" r="7" fill="#febc2e"/>
+            <circle cx="44" cy="0" r="7" fill="#28c840"/>
+            </g>
+        
+    <g transform="translate(9, 41)" clip-path="url(#terminal-1469472726-clip-terminal)">
+    
+    <g class="terminal-1469472726-matrix">
+    <text class="terminal-1469472726-r1" x="0" y="20" textLength="12.2" clip-path="url(#terminal-1469472726-line-0)">❯</text><text class="terminal-1469472726-r2" x="12.2" y="20" textLength="85.4" clip-path="url(#terminal-1469472726-line-0)">&#160;fields</text><text class="terminal-1469472726-r2" x="1268.8" y="20" textLength="12.2" clip-path="url(#terminal-1469472726-line-0)">
+</text><text class="terminal-1469472726-r2" x="1268.8" y="44.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-1)">
+</text><text class="terminal-1469472726-r3" x="24.4" y="68.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-2)">Field&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r3" x="256.2" y="68.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-2)">Alias&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r3" x="463.6" y="68.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-2)">Values</text><text class="terminal-1469472726-r3" x="573.4" y="68.8" textLength="97.6" clip-path="url(#terminal-1469472726-line-2)">Too&#160;long</text><text class="terminal-1469472726-r3" x="707.6" y="68.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-2)">Normalizer&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="68.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-2)">
+</text><text class="terminal-1469472726-r2" x="0" y="93.2" textLength="1061.4" clip-path="url(#terminal-1469472726-line-3)">&#160;─────────────────────────────────────────────────────────────────────────────────────&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="93.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-3)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="117.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-4)">customer_id&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="117.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-4)">customerid&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="117.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-4)">39,997</text><text class="terminal-1469472726-r6" x="707.6" y="117.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-4)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="117.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-4)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="142" textLength="195.2" clip-path="url(#terminal-1469472726-line-5)">FirstName&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="142" textLength="170.8" clip-path="url(#terminal-1469472726-line-5)">first&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="142" textLength="73.2" clip-path="url(#terminal-1469472726-line-5)">39,997</text><text class="terminal-1469472726-r6" x="707.6" y="142" textLength="329.4" clip-path="url(#terminal-1469472726-line-5)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="142" textLength="12.2" clip-path="url(#terminal-1469472726-line-5)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="166.4" textLength="195.2" clip-path="url(#terminal-1469472726-line-6)">LastName&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="166.4" textLength="170.8" clip-path="url(#terminal-1469472726-line-6)">last&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="166.4" textLength="73.2" clip-path="url(#terminal-1469472726-line-6)">39,997</text><text class="terminal-1469472726-r6" x="707.6" y="166.4" textLength="329.4" clip-path="url(#terminal-1469472726-line-6)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="166.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-6)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="190.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-7)">email&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="190.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-7)">email&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="190.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-7)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="190.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-7)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="190.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-7)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="215.2" textLength="195.2" clip-path="url(#terminal-1469472726-line-8)">phone&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="215.2" textLength="170.8" clip-path="url(#terminal-1469472726-line-8)">phone&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="215.2" textLength="73.2" clip-path="url(#terminal-1469472726-line-8)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="215.2" textLength="329.4" clip-path="url(#terminal-1469472726-line-8)">phone:&#160;no&#160;formatting,&#160;00→+&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="215.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-8)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="239.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-9)">birthdate&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="239.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-9)">birth&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="239.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-9)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="239.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-9)">ISO&#160;date&#160;(YYYY-MM-DD)&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="239.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-9)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="264" textLength="195.2" clip-path="url(#terminal-1469472726-line-10)">status&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="264" textLength="170.8" clip-path="url(#terminal-1469472726-line-10)">status&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="264" textLength="73.2" clip-path="url(#terminal-1469472726-line-10)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="264" textLength="329.4" clip-path="url(#terminal-1469472726-line-10)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="264" textLength="12.2" clip-path="url(#terminal-1469472726-line-10)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="288.4" textLength="195.2" clip-path="url(#terminal-1469472726-line-11)">customer_since&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="288.4" textLength="170.8" clip-path="url(#terminal-1469472726-line-11)">customersince&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="288.4" textLength="73.2" clip-path="url(#terminal-1469472726-line-11)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="288.4" textLength="329.4" clip-path="url(#terminal-1469472726-line-11)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="288.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-11)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="312.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-12)">address.street&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="312.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-12)">street&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="312.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-12)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="312.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-12)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="312.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-12)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="337.2" textLength="195.2" clip-path="url(#terminal-1469472726-line-13)">address.zip&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="337.2" textLength="170.8" clip-path="url(#terminal-1469472726-line-13)">zip&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="337.2" textLength="73.2" clip-path="url(#terminal-1469472726-line-13)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="337.2" textLength="329.4" clip-path="url(#terminal-1469472726-line-13)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="337.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-13)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="361.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-14)">address.city&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="361.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-14)">address.city&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="361.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-14)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="361.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-14)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="361.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-14)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="386" textLength="195.2" clip-path="url(#terminal-1469472726-line-15)">address.country&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="386" textLength="170.8" clip-path="url(#terminal-1469472726-line-15)">country&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="386" textLength="73.2" clip-path="url(#terminal-1469472726-line-15)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="386" textLength="329.4" clip-path="url(#terminal-1469472726-line-15)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="386" textLength="12.2" clip-path="url(#terminal-1469472726-line-15)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="410.4" textLength="195.2" clip-path="url(#terminal-1469472726-line-16)">tags&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="410.4" textLength="170.8" clip-path="url(#terminal-1469472726-line-16)">tags&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="410.4" textLength="73.2" clip-path="url(#terminal-1469472726-line-16)">60,086</text><text class="terminal-1469472726-r6" x="707.6" y="410.4" textLength="329.4" clip-path="url(#terminal-1469472726-line-16)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="410.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-16)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="434.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-17)">orders.sku&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="434.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-17)">sku&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="434.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-17)">59,897</text><text class="terminal-1469472726-r6" x="707.6" y="434.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-17)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="434.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-17)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="459.2" textLength="195.2" clip-path="url(#terminal-1469472726-line-18)">orders.price&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="459.2" textLength="170.8" clip-path="url(#terminal-1469472726-line-18)">price&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="459.2" textLength="73.2" clip-path="url(#terminal-1469472726-line-18)">59,897</text><text class="terminal-1469472726-r6" x="707.6" y="459.2" textLength="329.4" clip-path="url(#terminal-1469472726-line-18)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="459.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-18)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="483.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-19)">orders.qty&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="483.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-19)">qty&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="483.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-19)">59,897</text><text class="terminal-1469472726-r6" x="707.6" y="483.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-19)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="483.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-19)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="508" textLength="195.2" clip-path="url(#terminal-1469472726-line-20)">orders.paid&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="508" textLength="170.8" clip-path="url(#terminal-1469472726-line-20)">paid&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="508" textLength="73.2" clip-path="url(#terminal-1469472726-line-20)">59,897</text><text class="terminal-1469472726-r6" x="707.6" y="508" textLength="329.4" clip-path="url(#terminal-1469472726-line-20)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="508" textLength="12.2" clip-path="url(#terminal-1469472726-line-20)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="532.4" textLength="195.2" clip-path="url(#terminal-1469472726-line-21)">credit_score&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="532.4" textLength="170.8" clip-path="url(#terminal-1469472726-line-21)">creditscore&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="532.4" textLength="73.2" clip-path="url(#terminal-1469472726-line-21)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="532.4" textLength="329.4" clip-path="url(#terminal-1469472726-line-21)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="532.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-21)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="556.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-22)">marketing_opt_in</text><text class="terminal-1469472726-r4" x="256.2" y="556.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-22)">marketingoptin</text><text class="terminal-1469472726-r2" x="463.6" y="556.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-22)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="556.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-22)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="556.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-22)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="581.2" textLength="195.2" clip-path="url(#terminal-1469472726-line-23)">document_number&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="581.2" textLength="170.8" clip-path="url(#terminal-1469472726-line-23)">documentnumber</text><text class="terminal-1469472726-r2" x="463.6" y="581.2" textLength="73.2" clip-path="url(#terminal-1469472726-line-23)">39,987</text><text class="terminal-1469472726-r6" x="707.6" y="581.2" textLength="329.4" clip-path="url(#terminal-1469472726-line-23)">no&#160;spaces/dashes,&#160;lowercase</text><text class="terminal-1469472726-r2" x="1268.8" y="581.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-23)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="605.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-24)">notes&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="605.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-24)">notes&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="605.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-24)">&#160;2,018</text><text class="terminal-1469472726-r6" x="707.6" y="605.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-24)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="605.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-24)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="630" textLength="195.2" clip-path="url(#terminal-1469472726-line-25)">company.name&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="630" textLength="170.8" clip-path="url(#terminal-1469472726-line-25)">name&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="630" textLength="73.2" clip-path="url(#terminal-1469472726-line-25)">&#160;&#160;&#160;816</text><text class="terminal-1469472726-r6" x="707.6" y="630" textLength="329.4" clip-path="url(#terminal-1469472726-line-25)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="630" textLength="12.2" clip-path="url(#terminal-1469472726-line-25)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="654.4" textLength="195.2" clip-path="url(#terminal-1469472726-line-26)">company.kvk&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="654.4" textLength="170.8" clip-path="url(#terminal-1469472726-line-26)">kvk&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="654.4" textLength="73.2" clip-path="url(#terminal-1469472726-line-26)">&#160;&#160;&#160;816</text><text class="terminal-1469472726-r6" x="707.6" y="654.4" textLength="329.4" clip-path="url(#terminal-1469472726-line-26)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="654.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-26)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="678.8" textLength="195.2" clip-path="url(#terminal-1469472726-line-27)">profile_photo&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="678.8" textLength="170.8" clip-path="url(#terminal-1469472726-line-27)">profilephoto&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="678.8" textLength="73.2" clip-path="url(#terminal-1469472726-line-27)">&#160;&#160;&#160;&#160;&#160;0</text><text class="terminal-1469472726-r5" x="573.4" y="678.8" textLength="97.6" clip-path="url(#terminal-1469472726-line-27)">&#160;&#160;&#160;&#160;&#160;&#160;31</text><text class="terminal-1469472726-r6" x="707.6" y="678.8" textLength="329.4" clip-path="url(#terminal-1469472726-line-27)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="678.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-27)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="703.2" textLength="195.2" clip-path="url(#terminal-1469472726-line-28)">city&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="703.2" textLength="170.8" clip-path="url(#terminal-1469472726-line-28)">city&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="703.2" textLength="73.2" clip-path="url(#terminal-1469472726-line-28)">&#160;&#160;&#160;&#160;10</text><text class="terminal-1469472726-r6" x="707.6" y="703.2" textLength="329.4" clip-path="url(#terminal-1469472726-line-28)">lowercase,&#160;no&#160;accents&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="703.2" textLength="12.2" clip-path="url(#terminal-1469472726-line-28)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="727.6" textLength="195.2" clip-path="url(#terminal-1469472726-line-29)">note&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="727.6" textLength="170.8" clip-path="url(#terminal-1469472726-line-29)">note&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="727.6" textLength="73.2" clip-path="url(#terminal-1469472726-line-29)">&#160;&#160;&#160;&#160;10</text><text class="terminal-1469472726-r6" x="707.6" y="727.6" textLength="329.4" clip-path="url(#terminal-1469472726-line-29)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="727.6" textLength="12.2" clip-path="url(#terminal-1469472726-line-29)">
+</text><text class="terminal-1469472726-r2" x="24.4" y="752" textLength="195.2" clip-path="url(#terminal-1469472726-line-30)">loyalty_tier&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r4" x="256.2" y="752" textLength="170.8" clip-path="url(#terminal-1469472726-line-30)">loyaltytier&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="463.6" y="752" textLength="73.2" clip-path="url(#terminal-1469472726-line-30)">&#160;&#160;&#160;800</text><text class="terminal-1469472726-r6" x="707.6" y="752" textLength="329.4" clip-path="url(#terminal-1469472726-line-30)">lowercase&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="terminal-1469472726-r2" x="1268.8" y="752" textLength="12.2" clip-path="url(#terminal-1469472726-line-30)">
+</text><text class="terminal-1469472726-r2" x="1268.8" y="776.4" textLength="12.2" clip-path="url(#terminal-1469472726-line-31)">
+</text><text class="terminal-1469472726-r6" x="24.4" y="800.8" textLength="280.6" clip-path="url(#terminal-1469472726-line-32)">Nested&#160;fields&#160;use&#160;dots&#160;</text><text class="terminal-1469472726-r7" x="305" y="800.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-32)">(</text><text class="terminal-1469472726-r6" x="317.2" y="800.8" textLength="146.4" clip-path="url(#terminal-1469472726-line-32)">address.city</text><text class="terminal-1469472726-r7" x="463.6" y="800.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-32)">)</text><text class="terminal-1469472726-r6" x="475.8" y="800.8" textLength="24.4" clip-path="url(#terminal-1469472726-line-32)">;&#160;</text><text class="terminal-1469472726-r4" x="500.2" y="800.8" textLength="109.8" clip-path="url(#terminal-1469472726-line-32)">any:value</text><text class="terminal-1469472726-r6" x="610" y="800.8" textLength="268.4" clip-path="url(#terminal-1469472726-line-32)">&#160;searches&#160;every&#160;field.</text><text class="terminal-1469472726-r2" x="1268.8" y="800.8" textLength="12.2" clip-path="url(#terminal-1469472726-line-32)">
+</text>
+    </g>
+    </g>
+</svg>

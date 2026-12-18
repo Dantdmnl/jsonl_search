@@ -1,202 +1,88 @@
 # jsonl_search
 
-A fast, interactive command-line tool for searching large [JSONL](https://jsonlines.org/) files without loading them into memory.
+Search very large [JSON Lines](https://jsonlines.org/) files from the command line, without
+loading them into memory. jsonl_search indexes every value of every record once, then answers
+queries such as `lastname:muller birthdate:1985` instantly, also on files of tens of gigabytes.
+It is a single Python script with launchers for Windows, Linux and macOS.
 
-It builds a compact SQLite byte-offset index once, then lets you query across any combination of fields instantly — even on files that are tens of gigabytes in size.
+![Search results in jsonl_search, made from fictional demo data](docs/assets/search.svg)
 
----
+- **Version:** 1.2.0
+- **Documentation:** [dantdmnl.github.io/jsonl_search](https://dantdmnl.github.io/jsonl_search/)
+  (also readable in [`docs/`](docs/index.md))
+- **Release history:** [CHANGELOG.md](CHANGELOG.md)
 
-## ⚠️ Important notice — personal data
-
-This tool is designed for use with structured data files. If your data file contains personal information (names, email addresses, phone numbers, identification documents, etc.), you are responsible for ensuring your use complies with applicable data protection legislation, including but not limited to:
-
-- **GDPR** (EU General Data Protection Regulation)
-- **CCPA** (California Consumer Privacy Act)
-- Any other local privacy laws in your jurisdiction
-
-**Only use this tool on data you are legally authorized to access and process.** Do not share index files or exported results with unauthorized parties. When you are done, securely delete both the data file and the generated index (`.idx`) file.
-
----
+> [!WARNING]
+> Only use jsonl_search on data you are legally allowed to process. When the data contains
+> personal data, you are the controller under the GDPR (AVG) and responsible for everything you do
+> with it. Leaked or stolen datasets may never be searched; to check whether you appear in a
+> breach, use [Have I Been Pwned](https://haveibeenpwned.com/). Read the
+> [disclaimer](#disclaimer) before you start.
 
 ## Features
 
-- Indexes any JSONL file using all CPU cores in parallel
-- Multi-field AND queries: `name:smith birthdate:1985`
-- Fuzzy search: `find name:smit`
-- Partial date search: `search birthdate:1990` matches all of 1990
-- Value normalization at index and query time (phones, dates, emails, ID numbers, names)
-- Streams results page by page — no RAM spike regardless of result count
-- Export results to a new JSONL file
-- Works on any JSONL schema — auto-detects all fields
+- **Nothing silently missed**: every field at every depth is indexed, also fields that appear
+  late in the file, and every line that could not be read is counted and can be listed.
+- **Forgiving search** that ignores case, accents and formatting: `muller` finds `Müller`, a phone
+  number matches with or without country code, `birthdate:1985` finds every date in 1985.
+- **Search every field at once** with `any:`, or by substring with `find`.
+- **Real-world files**: byte order marks, Windows line endings, JSON arrays per line and
+  Windows-1252 lines are read; compressed and UTF-16 files are recognized and explained.
+- **Fast on large files**: parallel indexing on several CPU cores, results read page by page from disk.
+- **Safe exports** with masked fields, written atomically, never overwriting without `--force`.
+- **Local only**: no network connections, no telemetry, command history off by default.
 
----
+## Quick start
 
-## Requirements
+1. Install Python 3.10 or later, and download this repository
+   (**Code > Download ZIP**, or `git clone https://github.com/Dantdmnl/jsonl_search.git`).
+2. Start it with your data file. The launcher sets up everything else in a `.venv` folder.
+   - **Windows:** double-click `jsonl_search.cmd` or drag the file onto it, or run
+     `.\run.ps1 C:\data\records.jsonl` in PowerShell.
+   - **Linux and macOS:** `./run.sh ~/data/records.jsonl`
+3. Type `index`, then search:
 
-- Python 3.10 or newer
-- Linux, macOS, or Windows
+   ```text
+   ❯ search lastname:jansen birthdate:1985
+   ❯ find any:example.com
+   ❯ show 1
+   ```
 
----
+No data at hand? `python demo/make_demo_data.py` makes 250,000 fictional records; see
+[Demo data](docs/demo.md).
 
-## Installation
+## Documentation
 
-No installation required. Clone or download the files and run the launcher:
+| Topic | Page |
+| --- | --- |
+| Install and first search | [Getting started](docs/getting-started.md), [Requirements](docs/requirements.md) |
+| Writing queries | [Searching](docs/searching.md) |
+| Which files and values are read, and how they are normalized | [What gets indexed](docs/data.md) |
+| Saving results, masking fields | [Exporting](docs/exporting.md) |
+| Every command and option | [Commands and options](docs/commands.md) |
+| Big files, disk space, workers | [Large files](docs/large-files.md) |
+| Problems | [Troubleshooting](docs/troubleshooting.md) |
+| What is stored and where | [Privacy and data](docs/privacy.md) |
+| Your legal obligations (GDPR/AVG) | [Disclaimer and legal notice](docs/disclaimer.md) |
+| Coming from 1.1 or older | [Upgrading](docs/upgrading.md) |
 
-```bash
-# Linux / macOS
-chmod +x run.sh
-./run.sh
+## Contributing
 
-# Windows (PowerShell)
-.\run.ps1
-```
+The tool is the single file `jsonl_search.py`; the tests are in `tests/`. See
+[Development](docs/development.md) for the layout, the rules and the checks CI runs, and
+[AGENTS.md](AGENTS.md) for the short version.
 
-The launcher creates a virtual environment, installs the two dependencies (`rich` and `prompt_toolkit`), and starts the tool. Dependencies are only installed once.
+## Disclaimer
 
-Manual install:
+jsonl_search is provided "as is", without warranty of any kind; the authors are not liable for
+any damage, fines or claims that result from its use, including incomplete or wrong results. The
+tool runs only on your computer, so the authors never see your data and are neither controller nor
+processor of it. When the GDPR applies, **you** are the controller: you need a lawful basis for every dataset and purpose,
+must keep data, index and exports secure, delete them when you no longer need them, and report a
+data breach when one occurs. Do not use the tool on leaked, stolen or scraped data, or to track or
+profile people. This is not legal advice; the full text is in
+[Disclaimer and legal notice](docs/disclaimer.md).
 
-```bash
-pip install rich prompt_toolkit
-python jsonl_search.py your_data.jsonl
-```
+## License
 
----
-
-## Usage
-
-```text
-./run.sh [file] [options]
-.\run.ps1 [file] [options]
-```
-
-|Argument|Description|
-|---|---|
-|`file`|JSONL data file. If omitted, auto-detects the first `.jsonl`, `.ndjson`, or `.txt` in the current directory.|
-|`--index <path>`|Path to index DB. Default: `<file>.idx` next to the data file.|
-|`--workers <n>`|CPU cores to use during indexing. Default: all cores.|
-|`--history`|Persist command history to `~/.jsonl_search_history` (off by default).|
-|`--verbose`|Enable debug logging.|
-|`--version`|Print version and exit.|
-|`--no-pause`|Windows launcher only: fail fast instead of waiting before close on errors.|
-|`--no-prompt`|Linux/macOS launcher only: fail fast instead of prompting when no data file is found.|
-
-On Windows, `.\run.ps1` prompts for a data file path if auto-detection does not find one, so the launcher window does not immediately disappear.
-On Linux/macOS, `./run.sh` also prompts for a data file path when run interactively; use `--no-prompt` for scripts.
-
----
-
-## Getting started
-
-**Step 1 — build the index** (once, reuse every run):
-
-```text
-❯ index
-```
-
-This scans the entire file in parallel and writes a SQLite index. On a 90 GB file with 16 cores this takes roughly 2–4 minutes. The index is written as `<filename>.idx`.
-
-If an index already exists, `index` will not overwrite it. Use `reindex` when you intentionally want to rebuild.
-
-**Step 2 — search:**
-
-```text
-❯ search email:user@example.com
-❯ search name:smith birthdate:1985
-❯ find name:smith
-❯ search name:smith ~email:gmail
-```
-
----
-
-## Query syntax
-
-|Syntax|Meaning|
-|---|---|
-|`search field:value`|Exact match (case-insensitive)|
-|`find field:value`|Fuzzy / partial match|
-|`search f1:v1 f2:v2`|AND — both fields must match|
-|`search f1:v1 ~f2:v2`|Exact on f1, fuzzy on f2|
-|`search field:"two words"`|Quote values containing spaces|
-|`count field:value`|Count matches without loading records|
-
-Export supports optional redaction for sensitive fields:
-
-```text
-export --redact email,phone results.jsonl
-export lastname:smith --redact email,phone results.jsonl
-```
-
-### Partial date search
-
-Date fields accept partial values and automatically become prefix searches:
-
-```text
-search birthdate:1990          → all of 1990
-search birthdate:1990-07       → July 1990
-search birthdate:1990-07-15    → exact date
-search birthdate:15-07-1990    → same (DD-MM-YYYY accepted)
-```
-
-### Value normalization
-
-Values are normalized at both index time and query time, so formatting differences are transparent:
-
-|Field type|Example input|Stored / searched as|
-|---|---|---|
-|Phone / mobile|`06-12 34 56 78`, `0612345678`|`+31612345678`|
-|Email|`User@Example.COM`|`user@example.com`|
-|Date|`15-07-1990`, `19900715`|`1990-07-15`|
-|ID / passport|`AB 123 456`|`AB123456`|
-|Name / text|`Ångström`|`angstrom`|
-
----
-
-## Commands
-
-|Command|Description|
-|---|---|
-|`index`|Build the search index if it does not already exist|
-|`reindex [--yes]`|Rebuild an existing search index after confirmation|
-|`info`|Show index metadata|
-|`fields`|List indexed fields, aliases, and normalizers|
-|`search field:value …`|Exact-match search, multiple terms = AND|
-|`find field:value …`|Fuzzy search|
-|`count field:value …`|Count matches without loading records|
-|`show <N>`|Expand result #N on the current page|
-|`show <value>`|Look up a record by identifier|
-|`next` / `n`|Next page|
-|`prev` / `p`|Previous page|
-|`page <n>`|Jump to page n|
-|`export [query] [filename]`|Export current results, or run query and export directly|
-|`export --force [query] [filename]`|Allow overwriting an existing export file|
-|`sample [N]`|Show N random records from the indexed file (default 5, max 50)|
-|`purge [--yes]`|Delete index and command history after confirmation (GDPR erasure helper)|
-|`clear`|Clear the screen|
-|`quit` / `exit`|Exit|
-
-Tab-completion is available for commands and field names.
-
----
-
-## Files
-
-|File|Description|
-|---|---|
-|`jsonl_search.py`|The tool|
-|`run.sh`|Bash launcher (Linux / macOS)|
-|`run.ps1`|PowerShell launcher (Windows)|
-|`<data>.idx`|Generated SQLite index — can be deleted and rebuilt at any time|
-|`.venv/`|Python virtual environment — can be deleted to reset|
-
-The index file does not contain record data — only field values and byte offsets. It is safe to regenerate from the original data file.
-
----
-
-## Privacy and security notes
-
-- The index stores **normalized field values and byte offsets only** — not full records.
-- Exported JSONL files contain full records and should be treated with the same care as the source file.
-- The tool does not make any network connections.
-- Command history is **off by default**. Enable with `--history` if you want persistent command history.
-- If enabled, history is stored in `~/.jsonl_search_history`. Delete this file if needed.
-- When processing sensitive data, ensure the working directory and index location are on an encrypted volume with appropriate access controls.
+MIT. See [LICENSE](LICENSE). Developed by **Dantdmnl**.

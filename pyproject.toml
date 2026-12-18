@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jsonl-search"
+dynamic = ["version"]
+description = "Fast interactive search for very large JSON Lines files, using a SQLite byte-offset index"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+# Keep in sync with the launchers (run.ps1, run.sh); a test checks this.
+dependencies = [
+  "rich>=13.7,<16",
+  "prompt_toolkit>=3.0.43,<4",
+]
+
+[project.optional-dependencies]
+dev = ["coverage[toml]>=7.6,<8", "ruff>=0.11,<1"]
+
+[project.scripts]
+jsonl-search = "jsonl_search:main"
+
+[tool.setuptools]
+py-modules = ["jsonl_search"]
+
+[tool.setuptools.dynamic]
+version = {attr = "jsonl_search.__version__"}
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]
+ignore = ["B028"]
+
+[tool.coverage.run]
+source = ["jsonl_search"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
