@@ -24,6 +24,7 @@ This installs the tool with `ruff` and `coverage`. Never put real data in the re
 | `run.ps1`, `run.sh`, `jsonl_search.cmd` | Launchers: find Python, manage `.venv`, start the tool |
 | `demo/make_demo_data.py` | Fictional demo data; see [Demo data](demo.md) |
 | `scripts/docs_screenshots.py` | Remakes the terminal images in `docs/assets` |
+| `scripts/release.py` | Checks a version tag, writes release notes and builds the release zip, for CI |
 | `tests/test_jsonl_search.py` | Unit and end-to-end tests |
 | `tests/launcher_smoke.ps1`, `tests/launcher_smoke.sh` | Start the launchers in a temporary folder |
 
@@ -79,6 +80,29 @@ CI (`.github/workflows/ci.yml`) runs the tests on Windows, Linux and macOS with 
 and 3.14, and the launcher tests in Windows PowerShell 5.1, PowerShell 7 and bash. The coverage
 floor in CI is low on purpose: workers and the piped sessions run in other processes and are not
 measured, but the end-to-end tests exercise them.
+
+## Releasing
+
+GitHub Actions publishes releases; never create one by hand.
+
+1. Bump `__version__` in `jsonl_search.py` and add a `## X.Y.Z - date` section to
+   `CHANGELOG.md`, in a pull request. A test checks that both match.
+2. After it is merged, tag the merge commit on `main` and push the tag:
+
+    ```text
+    git checkout main
+    git pull
+    git tag v1.2.0
+    git push origin v1.2.0
+    ```
+
+3. CI runs every test on the tag. When they pass, the release job checks that the tag is on
+   `main` and matches `__version__`, and creates the GitHub release with the changelog section as
+   its text and `jsonl_search-v1.2.0.zip` as download. `scripts/release.py` does the checks and
+   builds the zip.
+
+A tag that fails a check makes no release. Delete it with `git push --delete origin v1.2.0` and
+`git tag -d v1.2.0`, fix the problem, and tag again.
 
 ## Terminal images
 

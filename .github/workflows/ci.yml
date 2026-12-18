@@ -1,11 +1,20 @@
+# Tests the tool and the launchers, and publishes the GitHub release for a version tag.
 name: CI
 
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -62,3 +71,45 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: ./tests/launcher_smoke.sh
+
+  release:
+    # Runs for a pushed version tag such as v1.2.0, after every test passed on that tag.
+    name: Publish GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, launchers]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only this job may create the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check tag, version and changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! git merge-base --is-ancestor "$(git rev-parse "$TAG^{commit}")" origin/main; then
+            echo "::error::$TAG is not on main. Tag a commit that is on main."
+            exit 1
+          fi
+          version=$(python scripts/release.py check "$TAG")
+          python scripts/release.py notes "$version" > "$RUNNER_TEMP/notes.md"
+          python scripts/release.py zip "$RUNNER_TEMP/jsonl_search-$TAG.zip"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $TAG already exists; its notes and assets are left unchanged."
+            exit 0
+          fi
+          gh release create "$TAG" "$RUNNER_TEMP/jsonl_search-$TAG.zip" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --title "jsonl_search $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
