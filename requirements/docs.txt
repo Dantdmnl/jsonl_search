@@ -1,0 +1,2 @@
+# Documentation tooling only; jsonl_search itself needs rich and prompt_toolkit (pyproject.toml).
+zensical==0.1.3
