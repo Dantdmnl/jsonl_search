@@ -25,10 +25,9 @@ These instructions apply to the entire repository.
 ## Verify
 
 ```text
-python -m ruff check .
-python -m unittest discover -s tests -v
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\launcher_smoke.ps1
-pwsh -NoProfile -File tests\launcher_smoke.ps1
-./tests/launcher_smoke.sh            (Linux, macOS or WSL)
-.venv-docs\Scripts\zensical.exe build --clean --strict   (after docs changes; see docs/documentation.md)
+python scripts/check.py              ruff, tests and the launcher smoke tests for this platform
+python scripts/check.py --docs       also the strict docs build (needs pip install -e ".[dev,docs]")
 ```
+
+On Windows this runs the launcher test in Windows PowerShell 5.1 and PowerShell 7; run
+`./tests/launcher_smoke.sh` in WSL as well when `run.sh` changes. Record changes under `## Unreleased` in `CHANGELOG.md`.

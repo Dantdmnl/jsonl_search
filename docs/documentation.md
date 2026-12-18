@@ -1,21 +1,21 @@
 # Documentation website
 
 This site is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, so the
-pages also read well on GitHub. The generated `site/` folder is not committed.
+pages also read well on GitHub. The generated site is not committed.
 
 ## Preview locally
 
-Use Python 3.10 or later in a separate virtual environment, `.venv-docs`, so it does not mix with
-the tool's own `.venv`. From the repository root in PowerShell:
+Install the documentation tools in the development environment (see
+[Development](development.md#setup)), from the repository root in PowerShell:
 
 ```powershell
-python -m venv .venv-docs
-.venv-docs\Scripts\python.exe -m pip install -r requirements\docs.txt
-.venv-docs\Scripts\zensical.exe serve
+.venv\Scripts\python.exe -m pip install -e ".[dev,docs]"
+.venv\Scripts\zensical.exe serve
 ```
 
 Open the address Zensical prints and stop it with `Ctrl+C`. To make the same strict build as CI,
-run `.venv-docs\Scripts\zensical.exe build --clean --strict`.
+run `.venv\Scripts\python.exe scripts\check.py --docs`. The built site goes to `.cache/site`, which
+Git ignores.
 
 ## Publish on GitHub Pages
 
