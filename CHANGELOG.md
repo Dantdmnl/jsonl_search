@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `CONTRIBUTING.md`, a code of conduct and issue templates that warn against posting personal data.
+- `scripts/check.py` runs the same checks as CI on your machine.
+
+### Changed
+
+- A tidier working folder: ruff, coverage and the documentation build write to one ignored `.cache/` folder, the documentation tools are the `docs` extra in `pyproject.toml` instead of `requirements/docs.txt` and a separate `.venv-docs`, and the contributing guide and code of conduct live in `.github/`.
+
 ## 1.2.0 - 2026-12-18
 
 This release changes the index format. Run `reindex` once on existing indexes; the tool asks for it.

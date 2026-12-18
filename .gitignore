@@ -1,4 +1,14 @@
-# Environments
+# Data, indexes and exports never belong in Git: they may contain personal data.
+*.jsonl
+*.ndjson
+*.idx
+*.idx-*
+*.building-*
+_jls_tmp_*
+export_*.json*
+.jsonl_search_history
+
+# Environment made by the launchers, also used for development
 .venv/
 venv/
 env/
@@ -10,19 +20,12 @@ __pycache__/
 build/
 dist/
 
-# Test and lint tooling
+# Caches and build output (ruff, coverage, the documentation site): see pyproject.toml
+/.cache/
 .coverage*
 htmlcov/
 .ruff_cache/
-
-# Data, indexes and exports never belong in Git: they may contain personal data.
-*.jsonl
-*.ndjson
-*.idx
-*.idx-*
-*.building-*
-_jls_tmp_*
-.jsonl_search_history
+/site/
 
 # Editors and OS
 .vscode/
@@ -31,7 +34,3 @@ _jls_tmp_*
 Thumbs.db
 Desktop.ini
 .DS_Store
-
-# Documentation build
-.venv-docs/
-site/

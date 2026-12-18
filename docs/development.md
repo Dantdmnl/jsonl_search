@@ -1,7 +1,8 @@
 # Development
 
 This page is for people who change jsonl_search itself. To report a bug or suggest a feature,
-open an [issue](https://github.com/Dantdmnl/jsonl_search/issues).
+open an [issue](https://github.com/Dantdmnl/jsonl_search/issues); the short version of this page
+is [CONTRIBUTING.md](https://github.com/Dantdmnl/jsonl_search/blob/main/.github/CONTRIBUTING.md).
 
 ## Setup
 
@@ -25,6 +26,7 @@ This installs the tool with `ruff` and `coverage`. Never put real data in the re
 | `demo/make_demo_data.py` | Fictional demo data; see [Demo data](demo.md) |
 | `scripts/docs_screenshots.py` | Remakes the terminal images in `docs/assets` |
 | `scripts/release.py` | Checks a version tag, writes release notes and builds the release zip, for CI |
+| `scripts/check.py` | Runs the same checks as CI |
 | `tests/test_jsonl_search.py` | Unit and end-to-end tests |
 | `tests/launcher_smoke.ps1`, `tests/launcher_smoke.sh` | Start the launchers in a temporary folder |
 
@@ -68,12 +70,13 @@ normalization change, so older indexes ask for `reindex` instead of giving wrong
 
 ## Checks
 
+`scripts/check.py` runs the same checks as CI that can run on your machine: ruff, the tests, and
+the launcher test in Windows PowerShell 5.1 and PowerShell 7 on Windows, or bash elsewhere.
+
 ```text
-python -m ruff check .
-python -m unittest discover -s tests -v
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\launcher_smoke.ps1
-pwsh -NoProfile -File tests\launcher_smoke.ps1
-./tests/launcher_smoke.sh
+python scripts/check.py
+python scripts/check.py --quick      ruff and the tests only
+python scripts/check.py --docs       also the strict documentation build
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests on Windows, Linux and macOS with Python 3.10, 3.12
@@ -85,8 +88,8 @@ measured, but the end-to-end tests exercise them.
 
 GitHub Actions publishes releases; never create one by hand.
 
-1. Bump `__version__` in `jsonl_search.py` and add a `## X.Y.Z - date` section to
-   `CHANGELOG.md`, in a pull request. A test checks that both match.
+1. Bump `__version__` in `jsonl_search.py` and rename `## Unreleased` in `CHANGELOG.md` to
+   `## X.Y.Z - date`, in a pull request. A test checks that both match.
 2. After it is merged, tag the merge commit on `main` and push the tag:
 
     ```text

@@ -68,9 +68,10 @@ No data at hand? `python demo/make_demo_data.py` makes 250,000 fictional records
 
 ## Contributing
 
-The tool is the single file `jsonl_search.py`; the tests are in `tests/`. See
-[Development](docs/development.md) for the layout, the rules and the checks CI runs, and
-[AGENTS.md](AGENTS.md) for the short version.
+Bug reports and ideas are welcome as [issues](https://github.com/Dantdmnl/jsonl_search/issues);
+never include real personal data. The tool is the single file `jsonl_search.py`, and
+`python scripts/check.py` runs the same checks as CI. See [CONTRIBUTING.md](.github/CONTRIBUTING.md),
+[Development](docs/development.md) and the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
 
 ## Disclaimer
 
